@@ -1,0 +1,39 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tfvars
+*.tfplan
+.terraform/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Local runtime & database artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.log
+data/cache/
+data/tmp/
+
+# IDE & agent metadata
+.codeartsdoer/
+.arts/
+.opencode/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
