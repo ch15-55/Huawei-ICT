@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "required": ["ticket_id", "order_id"],
+  "additionalProperties": false,
+  "properties": {
+    "ticket_id": {
+      "type": "string",
+      "pattern": "^TK-\\d{4}$",
+      "maxLength": 16
+    },
+    "order_id": {
+      "type": "string",
+      "pattern": "^ORD-\\d{4}$",
+      "maxLength": 16
+    },
+    "refund_amount": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "medium", "high"],
+      "maxLength": 16
+    },
+    "status": {
+      "type": "string",
+      "enum": ["open", "in_progress", "resolved"],
+      "maxLength": 24
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 500
+    }
+  }
+}

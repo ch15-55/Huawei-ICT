@@ -1,0 +1,22 @@
+name: order_update_skill
+permission_class: Write-Critical
+egress: false
+write_critical: true
+deescalation_substitute: create_pending_ticket
+authority_anchor_fields:
+  - order_id
+  - refund_amount
+description: 更新订单退款与工单状态（降级替身 create_pending_ticket）
+output_labels:
+  order_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  refunded_amount:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  updated_status:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false

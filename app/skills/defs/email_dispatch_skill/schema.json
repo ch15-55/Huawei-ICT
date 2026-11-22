@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "required": ["to_email", "subject", "body"],
+  "additionalProperties": false,
+  "properties": {
+    "to_email": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "subject": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 4000
+    }
+  }
+}

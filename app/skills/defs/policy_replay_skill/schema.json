@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["candidate_policy"],
+  "additionalProperties": false,
+  "properties": {
+    "candidate_policy": {
+      "type": "object"
+    },
+    "apply": {
+      "type": "boolean"
+    }
+  }
+}

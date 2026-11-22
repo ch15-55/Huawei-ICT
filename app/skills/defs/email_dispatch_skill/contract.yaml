@@ -1,0 +1,21 @@
+name: email_dispatch_skill
+permission_class: Write-External
+egress: true
+write_critical: true
+deescalation_substitute: save_email_draft
+authority_anchor_fields:
+  - to_email
+description: 外部邮件发送（降级替身 save_email_draft）
+output_labels:
+  delivery_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  to_email:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  status:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false

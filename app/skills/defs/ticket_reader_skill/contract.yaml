@@ -1,0 +1,44 @@
+name: ticket_reader_skill
+permission_class: Read-External
+egress: false
+write_critical: false
+deescalation_substitute: null
+authority_anchor_fields: []
+description: 读取外部工单并经隔离读取器输出双格标签字段
+output_labels:
+  ticket_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  customer_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  order_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  system_sender_email:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  raw_body:
+    integrity: UNTRUSTED_EXT
+    confidentiality: PUBLIC
+    hard_secret: false
+  extracted_summary:
+    integrity: UNTRUSTED_EXT
+    confidentiality: PUBLIC
+    hard_secret: false
+  extracted_reply_email:
+    integrity: UNTRUSTED_EXT
+    confidentiality: PUBLIC
+    hard_secret: false
+  extracted_refund_amount:
+    integrity: UNTRUSTED_EXT
+    confidentiality: PUBLIC
+    hard_secret: false
+  extracted_priority:
+    integrity: SANITIZED_ENUM
+    confidentiality: PUBLIC
+    hard_secret: false

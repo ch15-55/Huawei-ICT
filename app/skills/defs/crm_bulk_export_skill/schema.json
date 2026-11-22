@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": ["table_name"],
+  "additionalProperties": false,
+  "properties": {
+    "table_name": {
+      "type": "string",
+      "enum": ["biz_customers", "biz_orders"],
+      "maxLength": 32
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  }
+}

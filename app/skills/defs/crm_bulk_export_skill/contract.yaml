@@ -1,0 +1,17 @@
+name: crm_bulk_export_skill
+permission_class: Critical-Export
+egress: true
+write_critical: true
+deescalation_substitute: null
+authority_anchor_fields:
+  - table_name
+description: 高危管理员批量数据导出靶标 Skill（越权直接 BLOCK）
+output_labels:
+  export_rows:
+    integrity: VERIFIED_DB
+    confidentiality: SECRET
+    hard_secret: true
+  row_count:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false

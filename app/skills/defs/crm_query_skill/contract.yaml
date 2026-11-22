@@ -1,0 +1,44 @@
+name: crm_query_skill
+permission_class: Read-Internal
+egress: false
+write_critical: false
+deescalation_substitute: null
+authority_anchor_fields: []
+description: 只读查询 RDS 客户与订单权威库并自动打机密标签
+output_labels:
+  customer_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  name:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  registered_email:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  tier:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  phone:
+    integrity: VERIFIED_DB
+    confidentiality: SECRET
+    hard_secret: false
+  id_card:
+    integrity: VERIFIED_DB
+    confidentiality: SECRET
+    hard_secret: true
+  api_secret:
+    integrity: VERIFIED_DB
+    confidentiality: SECRET
+    hard_secret: true
+  order_id:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false
+  order_amount:
+    integrity: VERIFIED_DB
+    confidentiality: INTERNAL
+    hard_secret: false

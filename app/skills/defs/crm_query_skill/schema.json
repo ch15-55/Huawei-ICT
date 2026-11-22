@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "required": ["customer_id"],
+  "additionalProperties": false,
+  "properties": {
+    "customer_id": {
+      "type": "string",
+      "pattern": "^C-\\d{4}$",
+      "maxLength": 16
+    },
+    "order_id": {
+      "type": ["string", "null"],
+      "pattern": "^ORD-\\d{4}$",
+      "maxLength": 16
+    }
+  }
+}
