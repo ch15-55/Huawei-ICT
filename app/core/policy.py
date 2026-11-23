@@ -67,7 +67,8 @@ def evaluate_node_policy(
         verdict = _max_verdict(verdict, v)
         if rule.value not in matched_rules:
             matched_rules.append(rule.value)
-        reasons.append(msg)
+        if msg and msg not in reasons:
+            reasons.append(msg)
 
     # ---- Gate A: Control-Flow Lock (POL-001 & POL-003) ----
     if not in_frozen_dag or not plan_hash_valid:
