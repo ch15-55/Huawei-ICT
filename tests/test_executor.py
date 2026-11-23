@@ -27,6 +27,7 @@ from app.models import (
     Verdict,
 )
 from app.redis_store import InMemoryRedisStore
+
 from app.skills.registry import SkillRegistry
 
 
@@ -41,6 +42,7 @@ def db() -> DatabaseRepository:
 @pytest.fixture()
 def redis_store() -> InMemoryRedisStore:
     return InMemoryRedisStore()
+
 
 
 @pytest.fixture()

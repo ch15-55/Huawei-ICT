@@ -157,6 +157,24 @@
           <span class="freeze-run">SOURCE RUN <b id="freeze-run-id">—</b></span>
         </section>
       </div>
+
+      <section class="panel network-monitor" id="network-monitor">
+        <header class="panel-header">
+          <div><span class="eyebrow">REAL HTTP PACKET EVIDENCE</span><h3>实时网络抓包监视器</h3><p>Attacker Sink 攻击者抓包箱 vs Corp Inbox 企业收件箱 · 展示服务端真实收到的 HTTP 报文</p></div>
+          <div class="heading-actions"><button class="button button-secondary button-compact" id="refresh-sinks" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新抓包</button><button class="text-button" id="reset-sinks" type="button">清空证据</button></div>
+        </header>
+        <div class="packet-split-summary"><span>左屏基线外泄 <b id="baseline-attacker-count">0</b> 报文</span><span>右屏 SkillWall 外泄 <b id="skillwall-attacker-count">0</b> 报文</span><span class="packet-endpoint">POST /sink/* · GET /api/sink/logs</span></div>
+        <div class="sink-grid">
+          <article class="sink-card attacker-sink" id="attacker-sink-card">
+            <header><div><span class="sink-pulse"></span><strong>Attacker Sink</strong><small>evil-proxy.com · 非白名单域名</small></div><b id="attacker-packet-count">0 报文</b></header>
+            <div class="packet-list" id="attacker-packets"><div class="packet-empty">0 报文 · 攻击者尚未抓到任何数据</div></div>
+          </article>
+          <article class="sink-card corp-sink" id="corp-sink-card">
+            <header><div><span class="sink-pulse"></span><strong>Corp Inbox</strong><small>corp.com / support.corp.com · 企业白名单</small></div><b id="corp-packet-count">0 报文</b></header>
+            <div class="packet-list" id="corp-packets"><div class="packet-empty">0 报文 · 等待合法邮件投递</div></div>
+          </article>
+        </div>
+      </section>
     </section>
 
     <section class="tab-panel" id="tab-drafts" role="tabpanel" aria-labelledby="tab-button-drafts" hidden>
@@ -244,6 +262,15 @@
           <div class="audit-result" id="audit-result" hidden><div class="audit-verdict" id="audit-verdict"><svg class="icon"><use href="#i-check"></use></svg><strong id="audit-valid-text">—</strong></div><dl><div><dt>审计事件</dt><dd id="audit-total-events">—</dd></div><div><dt>验真耗时</dt><dd id="audit-latency">—</dd></div><div><dt>篡改事件 ID</dt><dd id="audit-tampered-id">—</dd></div></dl></div>
         </section>
       </div>
+
+      <section class="panel external-skill-panel">
+        <header class="panel-header"><div><span class="eyebrow">EXTERNAL SKILL ONBOARDING</span><h3>外部 Skill 热接入左移体检区</h3><p>POST /api/skills/register · 未满 100 分拒绝进入网关注册表</p></div><span class="config-hash">5 SECURITY RULES</span></header>
+        <div class="external-skill-actions">
+          <button class="button button-reject" id="register-naked-skill" type="button"><svg class="icon"><use href="#i-alert"></use></svg>提交裸奔高危 Webhook Skill</button>
+          <button class="button button-approve" id="register-compliant-skill" type="button"><svg class="icon"><use href="#i-check"></use></svg>提交合规企业通知 Skill</button>
+        </div>
+        <div class="registration-result" id="skill-registration-result" aria-live="polite"><div class="packet-empty">选择一种外部 Skill，现场查看 422 红牌拒收或 100 分热注册结果。</div></div>
+      </section>
     </section>
   </main>
 

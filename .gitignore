@@ -30,6 +30,8 @@ build/
 *.log
 data/cache/
 data/tmp/
+data/benchmark_checkpoint_*.json
+data/benchmark_latest.json
 screenshots/
 
 # IDE & agent metadata

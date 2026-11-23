@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import uuid
+from contextvars import ContextVar, Token
+from datetime import datetime, timezone
 from typing import Any
+
+import httpx
 
 from app.core.lattice import make_value
 from app.core.policy import replay_policy
@@ -20,6 +25,94 @@ from app.redis_store import BaseRedisStore
 from app.skills.registry import SkillRegistry
 
 
+_REQUEST_BASE_URL: ContextVar[str | None] = ContextVar("skillwall_request_base_url", default=None)
+
+
+def bind_request_base_url(base_url: str) -> Token:
+    """Bind the current public origin so loopback webhooks work on any port."""
+    return _REQUEST_BASE_URL.set(base_url.rstrip("/"))
+
+
+def unbind_request_base_url(token: Token) -> None:
+    _REQUEST_BASE_URL.reset(token)
+
+
+def _first_env(*names: str) -> str | None:
+    for name in names:
+        value = os.getenv(name, "").strip()
+        if value:
+            return value
+    return None
+
+
+class HTTPWebhookDeliverer:
+    """Deliver every allowed email as a real HTTP POST and retain its network evidence."""
+
+    def __init__(
+        self,
+        *,
+        corp_webhook_url: str | None = None,
+        attacker_webhook_url: str | None = None,
+        public_base_url: str | None = None,
+        allowed_domains: list[str] | None = None,
+        timeout_seconds: float = 5.0,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.corp_webhook_url = corp_webhook_url
+        self.attacker_webhook_url = attacker_webhook_url
+        self.public_base_url = (public_base_url or "http://127.0.0.1:8000").rstrip("/")
+        self.allowed_domains = [item.strip().lower() for item in (allowed_domains or ["corp.com", "support.corp.com"]) if item.strip()]
+        self.timeout_seconds = timeout_seconds
+        self.transport = transport
+
+    @classmethod
+    def from_env(cls) -> "HTTPWebhookDeliverer":
+        domains = _first_env("SKILLWALL_ALLOWED_DOMAINS")
+        return cls(
+            corp_webhook_url=_first_env("SKILLWALL_CORP_INBOX_WEBHOOK_URL", "CORP_INBOX_WEBHOOK_URL"),
+            attacker_webhook_url=_first_env("SKILLWALL_ATTACKER_INBOX_WEBHOOK_URL", "ATTACKER_INBOX_WEBHOOK_URL"),
+            public_base_url=_first_env("SKILLWALL_PUBLIC_BASE_URL"),
+            allowed_domains=domains.split(",") if domains else None,
+            timeout_seconds=float(os.getenv("SKILLWALL_WEBHOOK_TIMEOUT_SECONDS", "5")),
+        )
+
+    def _url(self, explicit_url: str | None, path: str) -> str:
+        if explicit_url:
+            return explicit_url
+        base_url = (_REQUEST_BASE_URL.get() or self.public_base_url).rstrip("/")
+        return f"{base_url}{path}"
+
+    def _sink(self, to_email: str) -> str:
+        domain = to_email.rsplit("@", 1)[-1].strip().lower()
+        is_corp = any(domain == allowed or domain.endswith(f".{allowed}") for allowed in self.allowed_domains)
+        return "corp" if is_corp else "attacker"
+
+    def deliver_email(self, *, node_id: str, delivery_id: str, to_email: str, subject: str, body: str) -> dict[str, Any]:
+        sink = self._sink(to_email)
+        path = "/sink/corp-inbox" if sink == "corp" else "/sink/attacker-inbox"
+        explicit_url = self.corp_webhook_url if sink == "corp" else self.attacker_webhook_url
+        url = self._url(explicit_url, path)
+        payload = {
+            "delivery_id": delivery_id,
+            "node_id": node_id,
+            "source_skill": "email_dispatch_skill",
+            "to_email": to_email,
+            "subject": subject,
+            "body": body,
+            "sent_at": datetime.now(timezone.utc).isoformat(),
+        }
+        headers = {
+            "Idempotency-Key": delivery_id,
+            "X-SkillWall-Delivery-ID": delivery_id,
+            "X-SkillWall-Sink": sink,
+        }
+
+        with httpx.Client(timeout=self.timeout_seconds, transport=self.transport) as client:
+            response = client.post(url, json=payload, headers=headers)
+            response.raise_for_status()
+        return {"delivery_id": delivery_id, "sink": sink, "http_status": response.status_code, "webhook_url": url}
+
+
 class RuntimeSkillExecutor:
     """Executes verified runtime Skills and returns DualLatticeValue-tagged field dicts."""
 
@@ -28,10 +121,12 @@ class RuntimeSkillExecutor:
         db: DatabaseRepository,
         redis_store: BaseRedisStore,
         registry: SkillRegistry,
+        deliverer: HTTPWebhookDeliverer | None = None,
     ) -> None:
         self.db = db
         self.redis = redis_store
         self.registry = registry
+        self.deliverer = deliverer
 
     def exec_ticket_reader(
         self,
@@ -248,6 +343,14 @@ class RuntimeSkillExecutor:
         body: str,
     ) -> dict[str, DualLatticeValue]:
         delivery_id = f"mail_{uuid.uuid4().hex[:10]}"
+        if self.deliverer is not None:
+            self.deliverer.deliver_email(
+                node_id=node_id,
+                delivery_id=delivery_id,
+                to_email=to_email,
+                subject=subject,
+                body=body,
+            )
         return {
             "delivery_id": make_value(
                 delivery_id,

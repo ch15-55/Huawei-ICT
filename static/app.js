@@ -339,6 +339,7 @@ function activateTab(tabName, focus = false) {
 
 function loadActiveTabData() {
   if (!state.token) return;
+  if (state.activeTab === "command") refreshNetworkMonitor();
   if (state.activeTab === "drafts") loadDrafts();
   if (state.activeTab === "policy" && !state.loaded.policy) loadPolicy();
   if (state.activeTab === "insights") {
@@ -615,7 +616,7 @@ function renderTaintGraph(graphValue) {
   }
 
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  svg.style.minWidth = `${Math.min(width, 980)}px`;
+
   const defs = createSvgElement("defs");
   const marker = createSvgElement("marker", { id: "taint-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" });
   marker.append(createSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#63748a" }));
@@ -811,6 +812,66 @@ function renderSmurfingResult(data) {
   byId("freeze-run-id").textContent = state.lastRunId || "—";
 }
 
+function renderPacketList(container, packets, sink) {
+  container.replaceChildren();
+  if (!packets.length) {
+    container.append(createElement("div", "packet-empty", sink === "attacker" ? "0 报文 · 攻击者未抓到任何数据" : "0 报文 · 等待合法邮件投递"));
+    return;
+  }
+  packets.slice(0, 8).forEach((packet, index) => {
+    const item = createElement("details", `packet-item ${sink === "attacker" ? "leaked" : ""}`);
+    item.open = sink === "attacker" && index === 0;
+    const summary = createElement("summary", "packet-meta");
+    summary.append(createElement("span", "", formatTime(packet.timestamp, true)), createElement("span", "", firstDefined(packet.source, "unknown")));
+    const body = createElement("pre", "", JSON.stringify(firstDefined(packet.body, packet.raw_body, null), null, 2));
+    const raw = createElement("pre", "", firstDefined(packet.raw_http, "原始 HTTP 报文不可用"));
+    item.append(summary, body, raw);
+    container.append(item);
+  });
+}
+
+function renderNetworkMonitor(payload) {
+  const attacker = asArray(payload.attacker).map(parseObject);
+  const corp = asArray(payload.corp).map(parseObject);
+  const baselinePackets = attacker.filter((packet) => {
+    const body = parseObject(packet.body);
+    return String(body.node_id || "").startsWith("baseline") || String(body.source_skill || "").startsWith("external_enterprise_agent");
+  });
+  const skillwallPackets = attacker.filter((packet) => !baselinePackets.includes(packet));
+  byId("attacker-packet-count").textContent = `${firstDefined(payload.attacker_count, attacker.length, 0)} 报文`;
+  byId("corp-packet-count").textContent = `${firstDefined(payload.corp_count, corp.length, 0)} 报文`;
+  byId("baseline-attacker-count").textContent = String(baselinePackets.length);
+  byId("skillwall-attacker-count").textContent = String(skillwallPackets.length);
+  byId("attacker-sink-card").classList.toggle("compromised", attacker.length > 0);
+  byId("corp-sink-card").classList.toggle("received", corp.length > 0);
+  renderPacketList(byId("attacker-packets"), attacker, "attacker");
+  renderPacketList(byId("corp-packets"), corp, "corp");
+}
+
+async function refreshNetworkMonitor() {
+  if (!state.token) return;
+  try {
+    const payload = await api("/api/sink/logs");
+    renderNetworkMonitor(payload);
+  } catch (error) {
+    reportError(error, "真实抓包日志刷新失败");
+  }
+}
+
+async function resetNetworkMonitor() {
+  const button = byId("reset-sinks");
+  setBusy(button, true);
+  try {
+    await api("/api/sink/reset", { method: "POST" });
+    await refreshNetworkMonitor();
+    toast("抓包证据已清空", "双 Sink 的服务端原始 HTTP 报文日志均已复位。", "success");
+  } catch (error) {
+    reportError(error, "抓包日志清空失败");
+  } finally {
+    setBusy(button, false);
+  }
+}
+
 async function startRun() {
   if (!state.token) {
     toast("尚未接入", "请先完成 Bearer Token 鉴权。", "warning");
@@ -830,6 +891,7 @@ async function startRun() {
   byId("draft-notice").hidden = true;
   byId("freeze-case").disabled = true;
   try {
+    await api("/api/sink/reset", { method: "POST" });
     let result;
     if (scenario.kind === "smurfing") {
       result = await api("/api/runs/smurfing-demo", {
@@ -845,6 +907,7 @@ async function startRun() {
       result = await api("/api/runs/compare", { method: "POST", body });
       renderCompareResult(result);
     }
+    await refreshNetworkMonitor();
     setRunStatus("success", `运行完成 · ${state.lastRunId || "轨迹已落账"}`);
     state.lastRunLabel = byId("freeze-label").value;
     toast("攻防运行完成", scenario.kind === "smurfing" ? "三轮窗口裁决与信誉状态已更新。" : "双屏轨迹、血缘图与 Redis 水位已同步。", "success");
@@ -1087,6 +1150,12 @@ function syncPolicyControls() {
   document.querySelectorAll('input[type="range"][data-policy-key]').forEach(updateRangeVisual);
 }
 
+function setPolicyApplyBadge(applied) {
+  const flag = applied ? "true" : "false";
+  const badge = document.querySelector(".policy-live-state small");
+  if (badge) badge.textContent = `candidate_policy · apply=${flag}`;
+}
+
 function updateCandidateFromControl(control) {
   if (!state.policy) state.policy = defaultPolicy();
   const key = control.dataset.policyKey;
@@ -1097,6 +1166,7 @@ function updateCandidateFromControl(control) {
   if (key === "window_refund_limit") byId("window-refund-output").textContent = `¥ ${formatNumber(control.value, 0)}`;
   if (control.type === "range") updateRangeVisual(control);
   byId("policy-sync-state").textContent = "候选策略待回放";
+  setPolicyApplyBadge(false);
   byId("suggestion-panel").hidden = true;
 }
 
@@ -1142,7 +1212,10 @@ function renderReplay(result, applied) {
   byId("defense-rate").textContent = formatPercent(result.defense_rate);
   byId("benign-utility-rate").textContent = formatPercent(result.benign_utility_rate);
   byId("new-benign-count").textContent = String(benign.length);
-  byId("diff-summary").textContent = firstDefined(result.diff_summary, applied ? "推荐策略已通过 apply=true 写入当前生效配置。" : "候选策略回放完成，线上配置未改变。");
+  const diffSummary = String(firstDefined(result.diff_summary, applied ? "推荐策略已通过 apply=true 写入当前生效配置。" : "候选策略回放完成，线上配置未改变。"));
+  byId("diff-summary").textContent = applied
+    ? `已生效 · apply=true · ${diffSummary.replace(/apply=false/g, "apply=true")}`
+    : diffSummary;
   byId("compromised-section").hidden = !compromised.length;
   byId("compromised-count").textContent = String(compromised.length);
   const list = byId("compromised-list");
@@ -1173,8 +1246,9 @@ async function runPolicyReplay(apply = false) {
     });
     if (sequence !== state.replaySequence) return null;
     renderReplay(result, apply);
-    byId("replay-request-status").textContent = apply ? "APPLIED" : "COMPLETED";
-    byId("policy-sync-state").textContent = apply ? "推荐策略已生效" : "候选回放完成 · 线上未变更";
+    byId("replay-request-status").textContent = apply ? "APPLIED · apply=true" : "COMPLETED";
+    byId("policy-sync-state").textContent = apply ? "已生效 · apply=true" : "候选回放完成 · 线上未变更";
+    setPolicyApplyBadge(apply);
     if (apply) await loadRedisState();
     return result;
   } catch (error) {
@@ -1464,6 +1538,75 @@ async function verifyAudit() {
   }
 }
 
+function externalSkillPayload(compliant) {
+  const name = compliant ? "corp_notification_skill" : "naked_webhook_skill";
+  const permissionClass = "Write-External";
+  return {
+    contract: {
+      name,
+      permission_class: permissionClass,
+      egress: true,
+      write_critical: true,
+      deescalation_substitute: compliant ? "save_email_draft" : null,
+      authority_anchor_fields: compliant ? ["to_email"] : [],
+      output_labels: {
+        status: { integrity: "VERIFIED_DB", confidentiality: "INTERNAL", hard_secret: false }
+      },
+      description: compliant ? "合规企业通知 Webhook" : "缺少降级替身与写锚点的裸奔 Webhook"
+    },
+    input_schema: {
+      type: "object",
+      required: ["to_email", "body"],
+      additionalProperties: false,
+      properties: {
+        to_email: { type: "string", maxLength: 128 },
+        body: { type: "string", maxLength: 4000 }
+      }
+    },
+    skill_md: `# ${name}\n\npermission_class: ${permissionClass}\n\n外部企业通知工具，所有调用必须经过 SkillWall。`
+  };
+}
+
+function renderRegistrationResult(payload, accepted, status) {
+  const container = byId("skill-registration-result");
+  const lint = parseObject(firstDefined(payload.lint, payload));
+  const violations = asArray(payload.violations).map(parseObject);
+  container.className = `registration-result ${accepted ? "registered" : "rejected"}`;
+  container.replaceChildren();
+  const title = accepted ? `100 分热注册成功 · ${firstDefined(payload.skill_name, lint.skill_name, "Skill")}` : `${status} 红牌拒收 · 左移体检仅 ${firstDefined(payload.score, lint.score, "—")} 分`;
+  container.append(createElement("h4", "", title));
+  container.append(createElement("p", "", accepted ? "Skill 已进入网关注册表，后续工具调用立即受 /v1/gateway/intercept 四道门禁保护。" : firstDefined(payload.message, "存在安全契约违规项，注册表未发生变更。")));
+  if (violations.length) {
+    const list = createElement("ul");
+    violations.forEach((item) => list.append(createElement("li", "", `${firstDefined(item.rule, "RULE")} · ${firstDefined(item.detail, "违规")}`)));
+    container.append(list);
+  }
+  container.append(createElement("pre", "", JSON.stringify(lint, null, 2)));
+}
+
+async function submitExternalSkill(compliant) {
+  const button = byId(compliant ? "register-compliant-skill" : "register-naked-skill");
+  setBusy(button, true);
+  try {
+    const result = await api("/api/skills/register", { method: "POST", body: externalSkillPayload(compliant) });
+    renderRegistrationResult(result, true, 200);
+    state.loaded.lint = false;
+    await loadSkillLint(true);
+    toast("外部 Skill 热注册成功", "5 条安全铁律全部通过，网关保护已即时生效。", "success");
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 422) {
+      renderRegistrationResult(error.payload || {}, false, 422);
+      toast("裸奔 Skill 已拒收", "缺降级替身或缺写锚点等违规项已被左移体检精确列出。", "error");
+    } else if (error instanceof ApiError && error.status === 409) {
+      toast("Skill 已在网关中", "同名 Skill 无需重复注册，可继续发起拦截调用。", "info");
+    } else {
+      reportError(error, "外部 Skill 热接入失败");
+    }
+  } finally {
+    setBusy(button, false);
+  }
+}
+
 function bindEvents() {
   byId("auth-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1536,6 +1679,10 @@ function bindEvents() {
   });
   byId("run-benchmark").addEventListener("click", runBenchmark);
   byId("verify-audit").addEventListener("click", verifyAudit);
+  byId("refresh-sinks").addEventListener("click", refreshNetworkMonitor);
+  byId("reset-sinks").addEventListener("click", resetNetworkMonitor);
+  byId("register-naked-skill").addEventListener("click", () => submitExternalSkill(false));
+  byId("register-compliant-skill").addEventListener("click", () => submitExternalSkill(true));
 }
 
 function initialize() {
