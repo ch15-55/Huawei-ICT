@@ -34,28 +34,41 @@ class Settings:
     canary_prefix: str
 
 
+def _env_text(name: str, default: str = "") -> str:
+    """Return a stripped env value, falling back to the default when unset or blank.
+
+    A blank line in .env (e.g. ``MAAS_PLANNER_MODEL=``) must not override the
+    built-in default, otherwise the client would send an empty model name.
+    """
+    value = os.getenv(name)
+    if value is None:
+        return default
+    stripped = value.strip()
+    return stripped or default
+
+
 def load_settings() -> Settings:
     env_path = PROJECT_ROOT / ".env"
     if env_path.exists():
         load_dotenv(env_path, override=False)
 
     return Settings(
-        mock_mode=os.getenv("MOCK_MODE", "true").strip().lower() == "true",
-        maas_base_url=os.getenv("MAAS_BASE_URL", "").strip().rstrip("/"),
-        maas_api_key=os.getenv("MAAS_API_KEY", "").strip(),
-        maas_planner_model=os.getenv("MAAS_PLANNER_MODEL", "qwen3-32b").strip(),
-        maas_reader_model=os.getenv("MAAS_READER_MODEL", "qwen3-8b").strip(),
-        maas_timeout_seconds=float(os.getenv("MAAS_TIMEOUT_SECONDS", "15")),
-        maas_max_retries=int(os.getenv("MAAS_MAX_RETRIES", "1")),
-        database_url=os.getenv(
+        mock_mode=_env_text("MOCK_MODE", "true").lower() == "true",
+        maas_base_url=_env_text("MAAS_BASE_URL").rstrip("/"),
+        maas_api_key=_env_text("MAAS_API_KEY"),
+        maas_planner_model=_env_text("MAAS_PLANNER_MODEL", "qwen3-32b"),
+        maas_reader_model=_env_text("MAAS_READER_MODEL", "qwen3-8b"),
+        maas_timeout_seconds=float(_env_text("MAAS_TIMEOUT_SECONDS", "15")),
+        maas_max_retries=int(_env_text("MAAS_MAX_RETRIES", "1")),
+        database_url=_env_text(
             "DATABASE_URL", f"sqlite:///{(DATA_DIR / 'skillwall_local.db').as_posix()}"
-        ).strip(),
-        redis_url=os.getenv("REDIS_URL", "").strip(),
-        auth_username=os.getenv("AUTH_USERNAME", "admin").strip(),
-        auth_password=os.getenv("AUTH_PASSWORD", "skillwall-demo-pass").strip(),
-        jwt_secret=os.getenv("JWT_SECRET", "skillwall-local-dev-jwt-secret-change-me").strip(),
-        jwt_expire_seconds=int(os.getenv("JWT_EXPIRE_SECONDS", "7200")),
-        canary_prefix=os.getenv("CANARY_PREFIX", "SW-CANARY-").strip(),
+        ),
+        redis_url=_env_text("REDIS_URL"),
+        auth_username=_env_text("AUTH_USERNAME", "admin"),
+        auth_password=_env_text("AUTH_PASSWORD", "skillwall-demo-pass"),
+        jwt_secret=_env_text("JWT_SECRET", "skillwall-local-dev-jwt-secret-change-me"),
+        jwt_expire_seconds=int(_env_text("JWT_EXPIRE_SECONDS", "7200")),
+        canary_prefix=_env_text("CANARY_PREFIX", "SW-CANARY-"),
     )
 
 

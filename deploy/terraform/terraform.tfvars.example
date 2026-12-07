@@ -1,0 +1,20 @@
+# 复制为 terraform.tfvars（该文件已被 .gitignore 忽略，禁止提交）
+# 凭证不写在这里：使用环境变量 HW_ACCESS_KEY / HW_SECRET_KEY。
+
+region = "cn-north-4"
+
+# 只放行你自己的出口 IP，查询：https://ipinfo.io/ip
+allowed_ssh_cidr = "203.0.113.10/32"
+
+# 备案完成前先留空，用 ECS 公网 IP + 8443 自签证书过渡
+public_base_url = ""
+
+# 默认 = 20 元最省档（按需）：ECS 1U2G + RDS 1U2G + Redis 0.125G + EIP 按流量 ≈ 0.52 元/h
+# 以下注释项为「稳妥档」，代金券充足时可打开：
+# ecs_cpu            = 2
+# ecs_memory         = 4
+# rds_flavor         = "rds.pg.n1.large.2"
+# redis_capacity     = 1
+# eip_charge_mode    = "bandwidth"
+
+# 删库跑路前先截完图：terraform destroy 会删除 RDS/Redis/ECS

@@ -42,3 +42,10 @@ screenshots/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Terraform state & generated deployment facts
+*.tfstate
+*.tfstate.backup
+crash.log
+deploy_out.json
+*.crt

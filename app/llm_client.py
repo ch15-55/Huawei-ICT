@@ -138,6 +138,10 @@ class MaaSClient:
             "temperature": temperature,
             "tools": tools,
             "tool_choice": tool_choice,
+            # Huawei MaaS reasoning models (openPangu/GLM/DeepSeek) emit long
+            # chain-of-thought that starves the JSON output budget; disabling it
+            # cuts planner latency from ~38s to ~1s with identical schema output.
+            "enable_thinking": False,
         }
         if response_format is not None:
             payload["response_format"] = response_format

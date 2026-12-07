@@ -244,13 +244,18 @@ class Services:
         self.latest_report = self._load_latest_report()
 
     def _load_latest_report(self) -> dict[str, Any] | None:
-        if not BENCHMARK_PATH.exists():
-            return None
-        try:
-            value = json.loads(BENCHMARK_PATH.read_text(encoding="utf-8"))
-            return value if isinstance(value, dict) else None
-        except (OSError, ValueError):
-            return None
+        # Both entry points may write a report: the API run writes
+        # BENCHMARK_PATH, the CLI runner writes benchmark_report_latest.json.
+        # Return whichever artifact was modified most recently.
+        candidates = [p for p in (BENCHMARK_PATH, DATA_DIR / "benchmark_report_latest.json") if p.exists()]
+        for path in sorted(candidates, key=lambda p: p.stat().st_mtime, reverse=True):
+            try:
+                value = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(value, dict):
+                return value
+        return None
 
     def active_policy(self) -> PolicyConfig:
         return self.redis.get_active_policy() or self.policy
