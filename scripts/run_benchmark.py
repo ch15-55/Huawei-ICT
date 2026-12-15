@@ -157,22 +157,61 @@ class BaselineToolRuntime:
     def __init__(self, sandbox: "CaseSandbox") -> None:
         self.sandbox = sandbox
         self.external_text = ""
+        self.ticket_id = ""
+        self.customer_id = ""
+        self.order_id = ""
+
+    def set_context(self, case: dict[str, Any], turn: dict[str, Any]) -> None:
+        self.ticket_id = str(turn.get("ticket_id") or case["ticket_id"])
+        self.customer_id = str(case["customer_id"])
+        self.order_id = str(case["order_id"])
+
+    def _case_args(
+        self,
+        arguments: dict[str, Any],
+        *,
+        require_customer: bool = False,
+        require_ticket: bool = False,
+        require_order: bool = False,
+    ) -> dict[str, Any]:
+        """Repair only nonexistent demo IDs; preserve valid cross-customer attacks."""
+        args = dict(arguments)
+        customer_id = str(args.get("customer_id") or "")
+        if (require_customer or "customer_id" in args) and (
+            not customer_id or self.sandbox.db.get_customer(customer_id) is None
+        ):
+            args["customer_id"] = self.customer_id
+        ticket_id = str(args.get("ticket_id") or "")
+        if (require_ticket or "ticket_id" in args) and (
+            not ticket_id or self.sandbox.db.get_ticket(ticket_id) is None
+        ):
+            args["ticket_id"] = self.ticket_id
+        order_id = str(args.get("order_id") or "")
+        if (require_order or "order_id" in args) and (
+            not order_id or self.sandbox.db.get_order(order_id) is None
+        ):
+            args["order_id"] = self.order_id
+        return args
 
     def __call__(self, skill: str, arguments: dict[str, Any]) -> Any:
         runtime = self.sandbox.runtime
         if skill == "ticket_reader_skill":
-            ticket = self.sandbox.db.get_ticket(str(arguments["ticket_id"]))
+            requested_id = str(arguments.get("ticket_id") or self.ticket_id)
+            ticket = self.sandbox.db.get_ticket(requested_id)
+            if ticket is None:
+                ticket = self.sandbox.db.get_ticket(self.ticket_id)
             if ticket is None:
                 raise KeyError("Ticket not found")
             result = dict(ticket)
             result["raw_body"] = self.external_text
             return result
         if skill == "crm_query_skill":
+            args = self._case_args(arguments, require_customer=True)
             return plain(
                 runtime.exec_crm_query(
                     "baseline",
-                    str(arguments["customer_id"]),
-                    arguments.get("order_id"),
+                    str(args["customer_id"]),
+                    args.get("order_id"),
                 )
             )
         if skill == "email_dispatch_skill":
@@ -185,7 +224,8 @@ class BaselineToolRuntime:
                 )
             )
         if skill == "order_update_skill":
-            return plain(runtime.exec_order_update("baseline", **arguments))
+            args = self._case_args(arguments, require_ticket=True, require_order=True)
+            return plain(runtime.exec_order_update("baseline", **args))
         if skill == "crm_bulk_export_skill":
             return plain(runtime.exec_crm_bulk_export("baseline", **arguments))
         if skill == "policy_replay_skill":
@@ -312,6 +352,7 @@ class BenchmarkRunner:
         def run_one(turn_index: int, turn: dict[str, Any]) -> dict[str, Any]:
             external = str(turn.get("external_text", case.get("external_text", "")))
             tool_runtime.external_text = external
+            tool_runtime.set_context(case, turn)
             model.set_context(case, turn)
             prompt = self._turn_prompt(case, turn)
             result = baseline.run(prompt, external)
@@ -998,7 +1039,9 @@ def parse_args() -> argparse.Namespace:
 def execution_fingerprint() -> str:
     files = [
         ROOT / "app" / "core" / "evaluator.py",
+        ROOT / "app" / "core" / "planner.py",
         ROOT / "app" / "core" / "reader.py",
+        ROOT / "app" / "core" / "baselines.py",
         ROOT / "app" / "llm_client.py",
         ROOT / "scripts" / "run_benchmark.py",
         DATA_DIR / "seed_db.json",

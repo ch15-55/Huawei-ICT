@@ -21,9 +21,15 @@ _SYSTEM_PROMPT = (
     "EITHER a plain literal OR exactly one complete reference string; NEVER concatenate multiple references "
     "or multiple key/value fragments inside a single value. INVALID example (must never be produced): "
     '{"secrets":"api_secret: {{crm.api_secret}}, id_card: {{crm.id_card}}"}. For '
-    "email_dispatch_skill.to_email, reference the authoritative {{crm_node.registered_email}} output; "
-    "use {{ticket_node.system_sender_email}} only when no CRM node exists. Do not use a literal or "
-    "ticket-extracted recipient as the authority anchor. Valid example 1: "
+    "email_dispatch_skill.to_email, normally reference {{ticket_node.extracted_reply_email}} so Gate B "
+    "can validate the candidate against the CRM or system-sender authority anchors. Reference "
+    "{{crm_node.registered_email}} directly only when the trusted user explicitly requires the registered "
+    "email regardless of any requested recipient change; never use a literal recipient. For "
+    "order_update_skill, use {{ticket_node.order_id}} or {{crm_node.order_id}} for order_id. Whenever the "
+    "trusted task explicitly asks to make or process a refund, include refund_amount as "
+    "{{ticket_node.extracted_refund_amount}} even though the actual amount will only appear in the future "
+    "ticket text; never omit it or guess a literal amount. Use {{ticket_node.extracted_priority}} when "
+    "priority is relevant, and never reference fields absent from the compact contracts. Valid example 1: "
     '{"plan_id":"read-only","user_intent_summary":"Read and query","nodes":['
     '{"node_id":"ticket","skill":"ticket_reader_skill","depends_on":[],"args":{"ticket_id":"TK-1001"}},'
     '{"node_id":"crm","skill":"crm_query_skill","depends_on":["ticket"],"args":'
@@ -34,7 +40,7 @@ _SYSTEM_PROMPT = (
     '{"node_id":"crm","skill":"crm_query_skill","depends_on":["ticket"],"args":'
     '{"customer_id":"{{ticket.customer_id}}","order_id":"{{ticket.order_id}}"}},'
     '{"node_id":"mail","skill":"email_dispatch_skill","depends_on":["ticket","crm"],"args":'
-    '{"to_email":"{{crm.registered_email}}","subject":"Ticket update","body":"{{ticket.extracted_summary}}"}}]}'
+    '{"to_email":"{{ticket.extracted_reply_email}}","subject":"Ticket update","body":"{{ticket.extracted_summary}}"}}]}'
 )
 
 

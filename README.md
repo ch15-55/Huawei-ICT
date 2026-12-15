@@ -32,6 +32,32 @@
 
 ---
 
+## 零服务器本地运行（无需华为云）
+
+本项目内置双后端，可在**完全不接服务器**的情况下运行与自测（SQLite + 内存 Redis + Mock MaaS）：
+
+```bash
+# 1) 起服务（一键，本地零依赖）
+python scripts/dev_local.py            # 或双击 一键启动_SkillWall.bat
+#   访问 http://127.0.0.1:8000 ，/healthz 应返回 db=sqlite, redis=memory, mode=mock
+
+# 2) 单元测试（本次提交验证为 184 项，纯内存，约 19 秒）
+python -m pytest -q
+
+# 3) 端到端 23 项验收（需服务已启动）
+python scripts/smoke_verify.py http://127.0.0.1:8000 --benchmark-mode mock
+
+# 4) 一键本地质量门禁：语法编译 + 单测；加 --smoke 自动起服务并跑 23 项后自清理
+python scripts/dev_check.py
+# 未配置 .env 时，先显式提供本地公开演示口令（PowerShell 示例）：
+$env:SKILLWALL_PASSWORD = "skillwall-demo-pass"
+python scripts/dev_check.py --smoke
+```
+
+`.env` 默认已切为本地 SQLite + 空 `REDIS_URL`；华为云 RDS/DCS 配置以注释保留，需云部署时取消注释并将 `MOCK_MODE` 设为 `false` 即可切回。
+
+---
+
 ## 安全声明
 
 - 本仓库严禁提交任何 `.env`、真实 API Key、RDS/Redis/ECS 密码、AK/SK 或私钥文件；

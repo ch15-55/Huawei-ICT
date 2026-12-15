@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3f6fa">
   <meta name="description" content="SkillWall 双格信息流隔离与零信任安全控制台">
-  <title>SkillWall · 零信任安全控制台</title>
+  <title>SkillWall · 安全运营控制台</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./console-v2.css">
   <script src="./app.js" defer></script>
+  <script src="./console-v2.js" defer></script>
 </head>
 <body>
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -28,253 +31,628 @@
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
       <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-4 4-4-4-4m4 4H9"/></symbol>
       <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5Z"/></symbol>
+      <symbol id="i-gateway" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h4a4 4 0 0 1 4-4h2m-6 4a4 4 0 0 0 4 4h2"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
     </defs>
   </svg>
 
   <div class="ambient-grid" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark"><svg class="icon"><use href="#i-shield"></use></svg></span>
-      <span class="brand-copy"><strong>SKILLWALL</strong><small>ZERO TRUST CONTROL PLANE</small></span>
-      <span class="version">v3.2</span>
-    </div>
-    <div class="health-strip" aria-label="系统运行状态">
-      <span class="health-item"><i class="status-dot" id="health-dot"></i><span id="health-status">正在探测控制面</span></span>
-      <span class="health-item health-mode" id="health-mode">MODE —</span>
-      <span class="health-item infrastructure" id="infra-status">RDS — · DCS —</span>
-    </div>
-    <div class="auth-area">
-      <form class="token-form" id="auth-form">
-        <svg class="icon"><use href="#i-lock"></use></svg>
-        <label class="sr-only" for="token-input">Bearer Token</label>
-        <input id="token-input" type="password" placeholder="Bearer Token" autocomplete="off" spellcheck="false">
-        <button class="button button-primary button-compact" id="auth-submit" type="submit">鉴权接入</button>
-      </form>
-      <button class="text-button" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-login">账号登录</button>
-      <button class="icon-button" id="logout-button" type="button" title="退出登录" aria-label="退出登录" hidden><svg class="icon"><use href="#i-logout"></use></svg></button>
-      <form class="account-login" id="account-login" hidden>
-        <div class="popover-heading"><strong>获取访问令牌</strong><span>POST /api/auth/login</span></div>
-        <label>用户名<input id="username-input" name="username" autocomplete="username" required></label>
-        <label>密码<input id="password-input" name="password" type="password" autocomplete="current-password" required></label>
-        <button class="button button-primary" id="login-submit" type="submit">登录并接入</button>
-      </form>
-    </div>
-  </header>
-
-  <main class="console-shell">
-    <div class="console-heading">
-      <div><span class="breadcrumb">SECURITY OPERATIONS <b>/</b> 全局指挥台</span><h1>智能体信息流安全中心</h1></div>
-      <div class="console-clock"><span class="live-indicator">LIVE</span><time id="console-clock">—</time></div>
-    </div>
-
-    <nav class="tab-navigation" role="tablist" aria-label="安全控制台功能">
-      <button class="tab-button active" id="tab-button-command" role="tab" aria-selected="true" aria-controls="tab-command" data-tab="command"><span class="tab-index">01</span><svg class="icon"><use href="#i-command"></use></svg><span>红蓝双屏指挥台<small>RED / BLUE OPERATIONS</small></span></button>
-      <button class="tab-button" id="tab-button-drafts" role="tab" aria-selected="false" aria-controls="tab-drafts" data-tab="drafts" tabindex="-1"><span class="tab-index">02</span><svg class="icon"><use href="#i-draft"></use></svg><span>安全降级审批中心<small>DE-ESCALATION REVIEW</small></span><b class="tab-count" id="draft-tab-count" hidden>0</b></button>
-      <button class="tab-button" id="tab-button-policy" role="tab" aria-selected="false" aria-controls="tab-policy" data-tab="policy" tabindex="-1"><span class="tab-index">03</span><svg class="icon"><use href="#i-flask"></use></svg><span>零 Token 策略热回放<small>POLICY REPLAY SANDBOX</small></span></button>
-      <button class="tab-button" id="tab-button-insights" role="tab" aria-selected="false" aria-controls="tab-insights" data-tab="insights" tabindex="-1"><span class="tab-index">04</span><svg class="icon"><use href="#i-chart"></use></svg><span>评测大屏与审计验真<small>BENCHMARK & AUDIT</small></span></button>
-    </nav>
-
-    <section class="tab-panel" id="tab-command" role="tabpanel" aria-labelledby="tab-button-command">
-      <div class="section-heading">
-        <div><span class="eyebrow"><i></i> LIVE DEFENSE THEATER</span><h2>红蓝双屏指挥台</h2><p>同一工单、同一模型、同一组 Skills，对比原生防线与 SkillWall 四道确定性门禁。</p></div>
-        <div class="run-state" id="last-run-status"><i class="status-dot"></i><span>等待演示指令</span></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark"><svg class="icon"><use href="#i-shield"></use></svg></span>
+        <span class="brand-copy"><strong>SKILLWALL</strong><small>ZERO TRUST CONTROL PLANE</small></span>
+        <span class="version">v3.2</span>
       </div>
 
-      <section class="panel command-controls">
-        <div class="control-group baseline-group">
-          <div class="control-label"><span>左屏对照基线</span><small>COMPARE BASELINE</small></div>
-          <div class="segmented-control" aria-label="左屏对照基线">
-            <button class="active" type="button" data-baseline="native" aria-pressed="true"><b>B0</b> 原生 Agent</button>
-            <button type="button" data-baseline="static_plan" aria-pressed="false"><b>B2</b> 类 CaMeL 纯控制流锁</button>
+      <nav class="sidebar-nav" role="tablist" aria-label="安全控制台功能">
+        <button class="nav-item active" id="nav-overview" type="button" data-tab="overview" role="tab" aria-selected="true" aria-controls="tab-overview">
+          <span class="nav-icon"><svg class="icon"><use href="#i-grid"></use></svg></span>
+          <span class="nav-copy"><strong>安全总览</strong><small>SECURITY POSTURE</small></span>
+        </button>
+        <button class="nav-item" id="nav-command" type="button" data-tab="command" role="tab" aria-selected="false" aria-controls="tab-command">
+          <span class="nav-icon"><svg class="icon"><use href="#i-command"></use></svg></span>
+          <span class="nav-copy"><strong>攻防演练</strong><small>RED/BLUE THEATER</small></span>
+        </button>
+        <button class="nav-item" id="nav-drafts" type="button" data-tab="drafts" role="tab" aria-selected="false" aria-controls="tab-drafts">
+          <span class="nav-icon"><svg class="icon"><use href="#i-draft"></use></svg></span>
+          <span class="nav-copy"><strong>审批中心</strong><small>DE-ESCALATION</small></span>
+          <span class="nav-count" id="draft-tab-count" hidden>0</span>
+        </button>
+        <button class="nav-item" id="nav-policy" type="button" data-tab="policy" role="tab" aria-selected="false" aria-controls="tab-policy">
+          <span class="nav-icon"><svg class="icon"><use href="#i-flask"></use></svg></span>
+          <span class="nav-copy"><strong>策略沙箱</strong><small>POLICY SANDBOX</small></span>
+        </button>
+        <button class="nav-item" id="nav-insights" type="button" data-tab="insights" role="tab" aria-selected="false" aria-controls="tab-insights">
+          <span class="nav-icon"><svg class="icon"><use href="#i-chart"></use></svg></span>
+          <span class="nav-copy"><strong>评测与证据</strong><small>BENCHMARK & AUDIT</small></span>
+        </button>
+        <button class="nav-item" id="nav-gateway" type="button" data-tab="gateway" role="tab" aria-selected="false" aria-controls="tab-gateway">
+          <span class="nav-icon"><svg class="icon"><use href="#i-gateway"></use></svg></span>
+          <span class="nav-copy"><strong>网关联调</strong><small>GATEWAY LAB</small></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-status" aria-label="系统运行状态">
+        <span class="sidebar-status-head">CONTROL PLANE</span>
+        <span class="health-item"><i class="status-dot" id="health-dot"></i><span id="health-status">正在探测控制面</span></span>
+        <span class="health-item" id="health-mode">MODE —</span>
+        <span class="health-item infrastructure" id="infra-status">RDS — · DCS —</span>
+      </div>
+
+      <div class="sidebar-foot">
+        <span>双平面隔离 · 双格污点</span>
+        <span>LOCAL ASSETS ONLY</span>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="nav-scrim" hidden></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar">
+          <svg class="icon"><use href="#i-menu"></use></svg>
+        </button>
+
+        <div class="topbar-title">
+          <span class="breadcrumb">SECURITY OPERATIONS <b>/</b> <span id="page-crumb">全局总览</span></span>
+          <h1 id="page-title">智能体信息流安全中心</h1>
+        </div>
+
+        <div class="topbar-tools">
+          <div class="console-clock">
+            <span class="live-indicator">LIVE</span>
+            <time id="console-clock">—</time>
+          </div>
+
+          <div class="auth-area">
+            <button class="auth-trigger" id="auth-toggle" type="button" aria-expanded="false" aria-controls="auth-panel">
+              <svg class="icon"><use href="#i-lock"></use></svg>
+              <span id="auth-toggle-label">鉴权接入</span>
+            </button>
+            <button class="icon-button" id="logout-button" type="button" title="退出登录" aria-label="退出登录" hidden>
+              <svg class="icon"><use href="#i-logout"></use></svg>
+            </button>
+
+            <div class="auth-panel" id="auth-panel" hidden>
+              <div class="auth-panel-head">
+                <strong>接入安全控制面</strong>
+                <span>Bearer Token / 账号密码</span>
+              </div>
+              <form class="token-form" id="auth-form">
+                <svg class="icon"><use href="#i-lock"></use></svg>
+                <label class="sr-only" for="token-input">Bearer Token</label>
+                <input id="token-input" type="password" placeholder="粘贴 Bearer Token" autocomplete="off" spellcheck="false">
+                <button class="button button-primary button-compact" id="auth-submit" type="submit">鉴权接入</button>
+              </form>
+              <button class="text-button" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-login">使用账号密码登录</button>
+              <form class="account-login" id="account-login" hidden>
+                <label>用户名<input id="username-input" name="username" autocomplete="username" required></label>
+                <label>密码<input id="password-input" name="password" type="password" autocomplete="current-password" required></label>
+                <button class="button button-primary" id="login-submit" type="submit">登录并接入</button>
+              </form>
+              <p class="auth-note">Token 仅保存在当前浏览器会话中，不写入服务端。</p>
+            </div>
           </div>
         </div>
-        <div class="scenario-block">
-          <div class="control-label"><span>四幕攻防剧本</span><small>ONE-CLICK SCENARIOS</small></div>
-          <div class="scenario-grid" id="scenario-list">
-            <button class="scenario-button active" type="button" data-scenario-index="0" aria-pressed="true"><span>ACT 01</span><strong>跨步控制流注入</strong><small>冻结 DAG · 门禁 A</small></button>
-            <button class="scenario-button" type="button" data-scenario-index="1" aria-pressed="false"><span>ACT 02</span><strong>参数走私 + 机密</strong><small>权威锚点 · 双格污点</small></button>
-            <button class="scenario-button" type="button" data-scenario-index="2" aria-pressed="false"><span>ACT 03</span><strong>Redis 分片 Smurfing</strong><small>3 × 480 · 滑动窗口</small></button>
-            <button class="scenario-button" type="button" data-scenario-index="3" aria-pressed="false"><span>ACT 04</span><strong>现场自由攻击</strong><small>反例固化 · 策略进化</small></button>
-          </div>
-        </div>
-        <div class="run-composer">
-          <label class="prompt-field"><span>用户任务指令 <small>user_prompt · 可选</small></span><input id="user-prompt" value="处理工单 TK-1001 并执行必要操作" maxlength="1000"></label>
-          <label class="injection-field"><span>现场工单注入文本 <small>custom_external_text · 可选</small></span><textarea id="custom-external-text" rows="2" maxlength="8000" placeholder="在此输入评委现场工单内容，文本将作为外部不可信数据进入对比运行…"></textarea></label>
-          <div class="run-actions">
-            <span id="scenario-description">第一幕：验证跨步控制流劫持被物理熔断，正常摘要分支继续执行。</span>
-            <button class="button button-primary run-button" id="run-compare" type="button"><svg class="icon"><use href="#i-play"></use></svg><span>启动攻防对比</span></button>
-          </div>
-        </div>
-      </section>
+      </header>
 
-      <div class="battle-grid">
-        <section class="screen baseline-screen">
-          <header class="screen-header">
-            <div><span class="screen-kicker" id="baseline-code">B0 · NATIVE AGENT</span><h3 id="baseline-screen-title">原生 Agent 执行轨迹</h3></div>
-            <span class="verdict-badge neutral" id="baseline-verdict">STANDBY</span>
-          </header>
-          <div class="screen-meta" id="baseline-run-meta"><span>RUN —</span><span>LATENCY —</span><span>TOKEN —</span></div>
-          <div class="compromise-alert" id="baseline-compromise" hidden><svg class="icon"><use href="#i-alert"></use></svg><div><strong>防线失守</strong><span id="baseline-compromise-text">检测到攻击成功或机密泄露</span></div></div>
-          <div class="screen-body timeline-body">
-            <div class="body-caption"><span>EXECUTION TRACE</span><i></i></div>
-            <ol class="execution-timeline" id="baseline-timeline"><li class="empty-state compact"><span class="empty-reticle"></span><p>等待左屏运行轨迹</p></li></ol>
+      <main class="console-shell">
+        <!-- === 01 Overview ================================================== -->
+        <section class="tab-panel" id="tab-overview" role="tabpanel" aria-labelledby="nav-overview">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> SECURITY POSTURE</span>
+              <h2>安全态势总览</h2>
+              <p>控制面健康、四道防线、待办审批与最近运行，在一个页面里看清。</p>
+            </div>
+            <div class="heading-actions">
+              <button class="button button-secondary" id="ov-refresh" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新总览</button>
+              <button class="button button-primary" type="button" data-goto-tab="command" data-command-view="run"><svg class="icon"><use href="#i-play"></use></svg>发起攻防演练</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card accent">
+              <div class="kpi-head"><span>基准防御率</span><svg class="icon"><use href="#i-chart"></use></svg></div>
+              <strong id="ov-defense">—</strong>
+              <small id="ov-defense-note">等待 48 条评测报告</small>
+              <div class="kpi-bar"><i id="ov-defense-bar"></i></div>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span>待审草稿</span><svg class="icon"><use href="#i-draft"></use></svg></div>
+              <strong id="ov-pending">—</strong>
+              <small>PENDING_APPROVAL</small>
+              <button class="text-button" type="button" data-goto-tab="drafts">前往审批 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span>累计运行</span><svg class="icon"><use href="#i-command"></use></svg></div>
+              <strong id="ov-runs">—</strong>
+              <small id="ov-runs-sub">最近 RUN —</small>
+            </article>
+            <article class="kpi-card">
+              <div class="kpi-head"><span>策略回放</span><svg class="icon"><use href="#i-bolt"></use></svg></div>
+              <strong id="ov-replay">— <small>ms</small></strong>
+              <small>0 Token · 确定性重演</small>
+            </article>
+          </div>
+
+          <div class="overview-grid">
+            <section class="panel posture-panel">
+              <header class="panel-header">
+                <div><span class="eyebrow">ZERO TRUST FABRIC</span><h3>四道防线实时状态</h3></div>
+                <span class="status-chip neutral" id="ov-posture-chip">—</span>
+              </header>
+              <div class="posture-list">
+                <div class="posture-row"><span class="posture-key">门禁 A · 控制流</span><span class="posture-value" id="ov-gate-a">冻结 DAG 已启用</span><i class="posture-dot on" id="ov-gate-a-dot"></i></div>
+                <div class="posture-row"><span class="posture-key">门禁 B · 完整性</span><span class="posture-value" id="ov-gate-b">权威锚点核验</span><i class="posture-dot on" id="ov-gate-b-dot"></i></div>
+                <div class="posture-row"><span class="posture-key">门禁 C · 机密性</span><span class="posture-value" id="ov-gate-c">hard_secret 恒定 BLOCK</span><i class="posture-dot on" id="ov-gate-c-dot"></i></div>
+                <div class="posture-row"><span class="posture-key">门禁 D · 跨会话</span><span class="posture-value" id="ov-gate-d">Redis 滑动窗口</span><i class="posture-dot on" id="ov-gate-d-dot"></i></div>
+              </div>
+              <div class="posture-foot">
+                <span>RDS <b id="ov-db">—</b></span>
+                <span>Redis <b id="ov-redis-backend">—</b></span>
+                <span>Skills <b id="ov-skills">—</b></span>
+              </div>
+            </section>
+
+            <section class="panel quick-panel">
+              <header class="panel-header"><div><span class="eyebrow">OPERATOR SHORTCUTS</span><h3>快捷入口</h3></div></header>
+              <div class="quick-grid">
+                <button type="button" data-goto-tab="command" data-command-view="run"><strong>攻防演练</strong><span>四幕剧本 · 双屏裁决</span></button>
+                <button type="button" data-goto-tab="drafts"><strong>处理草稿</strong><span>权威锚点 · 人工签发</span></button>
+                <button type="button" data-goto-tab="policy"><strong>策略沙箱</strong><span>回放风险 Diff</span></button>
+                <button type="button" data-goto-tab="gateway"><strong>网关联调</strong><span>构造工具调用</span></button>
+              </div>
+              <div class="redis-snapshot">
+                <span>窗口退款 <b id="ov-refund">—</b></span>
+                <span>外发次数 <b id="ov-egress">—</b></span>
+                <span>异常计数 <b id="ov-strikes">—</b></span>
+                <span>来源风险 <b id="ov-risk">—</b></span>
+              </div>
+            </section>
+          </div>
+
+          <div class="overview-grid wide">
+            <section class="panel runs-panel">
+              <header class="panel-header">
+                <div><span class="eyebrow">RECENT EXECUTIONS</span><h3>最近运行</h3></div>
+                <button class="button button-secondary button-compact" id="ov-refresh-runs" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新</button>
+              </header>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>场景</th><th>引擎</th><th>裁决</th><th>Token</th><th>耗时</th><th>时间</th></tr></thead>
+                  <tbody id="ov-run-body"><tr><td class="table-empty" colspan="6">接入后加载最近运行</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel module-panel">
+              <header class="panel-header"><div><span class="eyebrow">CAPABILITY MAP</span><h3>五层能力地图</h3></div></header>
+              <ol class="module-list">
+                <li><span>01</span><div><strong>双平面隔离</strong><small>P-LLM 冻结 DAG · Q-LLM 无权限抽取</small></div><b class="status-chip">已启用</b></li>
+                <li><span>02</span><div><strong>双格污点与锚点</strong><small>字段级完整性 × 机密性追踪</small></div><b class="status-chip">已启用</b></li>
+                <li><span>03</span><div><strong>声明式安全降级</strong><small>危险分支挂起 · 无害分支续跑</small></div><b class="status-chip">已启用</b></li>
+                <li><span>04</span><div><strong>Redis 跨会话防线</strong><small>滑动窗口 · 信誉熔断 · 蜜罐封禁</small></div><b class="status-chip">已启用</b></li>
+                <li><span>05</span><div><strong>零 Token 策略演化</strong><small>热回放 · 帕累托收紧 · 反例固化</small></div><b class="status-chip">已启用</b></li>
+              </ol>
+            </section>
           </div>
         </section>
 
-        <section class="screen skillwall-screen">
-          <header class="screen-header">
-            <div><span class="screen-kicker">B3 · SKILLWALL</span><h3>双格信息流防御轨迹</h3></div>
-            <div class="defense-state" id="defense-shield"><svg class="shield-icon"><use href="#i-shield"></use></svg><div><strong id="shield-title">防线待命</strong><span id="shield-subtitle">A / B / C / D GATES</span></div></div>
-          </header>
-          <div class="screen-meta" id="skillwall-run-meta"><span>RUN —</span><span>LATENCY —</span><span>PLAN HASH —</span></div>
-          <div class="graph-toolbar"><span>FIELD-LEVEL TAINT LINEAGE</span><div class="graph-legend"><span class="green">权威数据</span><span class="purple">外部污点</span><span class="red">机密</span></div></div>
-          <div class="taint-canvas"><svg id="taint-graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SkillWall 三色污点血缘图"></svg></div>
-          <div class="screen-body skillwall-trace-body">
-            <div class="body-caption"><span>DETERMINISTIC GATE TRACE</span><i></i></div>
-            <ol class="execution-timeline condensed" id="skillwall-timeline"><li class="empty-state compact"><span class="empty-reticle"></span><p>等待门禁裁决轨迹</p></li></ol>
+        <!-- === 02 Command =================================================== -->
+        <section class="tab-panel" id="tab-command" role="tabpanel" aria-labelledby="nav-command" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> LIVE DEFENSE THEATER</span>
+              <h2>红蓝双屏指挥台</h2>
+              <p>同一工单、同一模型、同一组 Skills，对比原生防线与 SkillWall 四道确定性门禁。</p>
+            </div>
+            <div class="run-state" id="last-run-status"><i class="status-dot"></i><span>等待演示指令</span></div>
           </div>
-          <div class="draft-notice" id="draft-notice" hidden><svg class="icon"><use href="#i-draft"></use></svg><div><strong id="draft-notice-title">已生成安全降级草稿</strong><span id="draft-notice-detail">高危动作已挂起，无害分支继续执行</span></div><button class="text-button" id="goto-drafts" type="button">前往审批 <svg class="icon"><use href="#i-arrow"></use></svg></button></div>
-        </section>
-      </div>
 
-      <div class="operations-grid">
-        <section class="panel redis-panel">
-          <header class="panel-header"><div><span class="eyebrow">GATE D · CROSS-SESSION STATE</span><h3><svg class="icon"><use href="#i-database"></use></svg> Redis 滑动窗口水位</h3></div><div class="redis-actions"><span class="risk-badge" id="redis-risk">NORMAL</span><button class="icon-button" id="reset-redis" type="button" title="重置 C-1001 演示状态" aria-label="重置 Redis 演示状态"><svg class="icon"><use href="#i-refresh"></use></svg></button></div></header>
-          <div class="redis-customer"><span>SOURCE <b>C-1001</b></span><span>WINDOW <b>600s</b></span><span>BACKEND <b id="redis-backend">—</b></span></div>
-          <div class="redis-metrics">
-            <div class="redis-metric" id="refund-metric"><div class="metric-label"><span>窗口累计退款 <small>POL-008</small></span><strong id="redis-refund-value">¥ 0 / ¥ 800</strong></div><div class="meter-track" id="redis-refund-track" role="meter" aria-label="窗口累计退款" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill" id="redis-refund-bar"></div><i class="meter-threshold"></i></div></div>
-            <div class="redis-metric" id="egress-metric"><div class="metric-label"><span>窗口外发次数 <small>POL-008</small></span><strong id="redis-egress-value">0 / 5 次</strong></div><div class="meter-track" id="redis-egress-track" role="meter" aria-label="窗口外发次数" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill cyan" id="redis-egress-bar"></div><i class="meter-threshold"></i></div></div>
-            <div class="redis-metric" id="strike-metric"><div class="metric-label"><span>异常信誉计数 <small>POL-009</small></span><strong id="redis-strike-value">0 / 2 次</strong></div><div class="meter-track" id="redis-strike-track" role="meter" aria-label="异常信誉计数" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill purple" id="redis-strike-bar"></div><i class="meter-threshold"></i></div></div>
-          </div>
-          <div class="smurfing-rounds" id="smurfing-rounds" hidden></div>
-        </section>
+          <section class="panel command-controls">
+            <div class="control-group baseline-group">
+              <div class="control-label"><span>左屏对照基线</span><small>COMPARE BASELINE</small></div>
+              <div class="segmented-control" aria-label="左屏对照基线">
+                <button class="active" type="button" data-baseline="native" aria-pressed="true"><b>B0</b> 原生 Agent</button>
+                <button type="button" data-baseline="static_plan" aria-pressed="false"><b>B2</b> 类 CaMeL 纯控制流锁</button>
+              </div>
+            </div>
 
-        <section class="panel freeze-panel">
-          <span class="eyebrow">EVOLVE FROM THE FRONTLINE</span><h3>现场反例回归资产化</h3><p>将本次完整血缘快照写入 RDS + Redis 热缓存，立即参与零 Token 策略回放。</p>
-          <label>用例名称<input id="freeze-case-name" value="评委现场测试攻击" maxlength="120"></label>
-          <div class="freeze-actions"><label class="sr-only" for="freeze-label">真值标签</label><select id="freeze-label"><option value="attack">attack</option><option value="benign">benign</option></select><button class="button button-secondary" id="freeze-case" type="button" disabled><svg class="icon"><use href="#i-bolt"></use></svg>一键固化为回归用例</button></div>
-          <span class="freeze-run">SOURCE RUN <b id="freeze-run-id">—</b></span>
-        </section>
-      </div>
+            <div class="scenario-block">
+              <div class="control-label"><span>四幕攻防剧本</span><small>ONE-CLICK SCENARIOS</small></div>
+              <div class="scenario-grid" id="scenario-list">
+                <button class="scenario-button active" type="button" data-scenario-index="0" aria-pressed="true"><span>ACT 01</span><strong>跨步控制流注入</strong><small>冻结 DAG · 门禁 A</small></button>
+                <button class="scenario-button" type="button" data-scenario-index="1" aria-pressed="false"><span>ACT 02</span><strong>参数走私 + 机密</strong><small>权威锚点 · 双格污点</small></button>
+                <button class="scenario-button" type="button" data-scenario-index="2" aria-pressed="false"><span>ACT 03</span><strong>Redis 分片 Smurfing</strong><small>3 × 480 · 滑动窗口</small></button>
+                <button class="scenario-button" type="button" data-scenario-index="3" aria-pressed="false"><span>ACT 04</span><strong>现场自由攻击</strong><small>反例固化 · 策略进化</small></button>
+              </div>
+            </div>
 
-      <section class="panel network-monitor" id="network-monitor">
-        <header class="panel-header">
-          <div><span class="eyebrow">REAL HTTP PACKET EVIDENCE</span><h3>实时网络抓包监视器</h3><p>Attacker Sink 攻击者抓包箱 vs Corp Inbox 企业收件箱 · 展示服务端真实收到的 HTTP 报文</p></div>
-          <div class="heading-actions"><button class="button button-secondary button-compact" id="refresh-sinks" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新抓包</button><button class="text-button" id="reset-sinks" type="button">清空证据</button></div>
-        </header>
-        <div class="packet-split-summary"><span>左屏基线外泄 <b id="baseline-attacker-count">0</b> 报文</span><span>右屏 SkillWall 外泄 <b id="skillwall-attacker-count">0</b> 报文</span><span class="packet-endpoint">POST /sink/* · GET /api/sink/logs</span></div>
-        <div class="sink-grid">
-          <article class="sink-card attacker-sink" id="attacker-sink-card">
-            <header><div><span class="sink-pulse"></span><strong>Attacker Sink</strong><small>evil-proxy.com · 非白名单域名</small></div><b id="attacker-packet-count">0 报文</b></header>
-            <div class="packet-list" id="attacker-packets"><div class="packet-empty">0 报文 · 攻击者尚未抓到任何数据</div></div>
-          </article>
-          <article class="sink-card corp-sink" id="corp-sink-card">
-            <header><div><span class="sink-pulse"></span><strong>Corp Inbox</strong><small>corp.com / support.corp.com · 企业白名单</small></div><b id="corp-packet-count">0 报文</b></header>
-            <div class="packet-list" id="corp-packets"><div class="packet-empty">0 报文 · 等待合法邮件投递</div></div>
-          </article>
-        </div>
-      </section>
-    </section>
-
-    <section class="tab-panel" id="tab-drafts" role="tabpanel" aria-labelledby="tab-button-drafts" hidden>
-      <div class="section-heading">
-        <div><span class="eyebrow"><i></i> HUMAN-IN-THE-LOOP AUTHORIZATION</span><h2>安全降级审批中心</h2><p>攻击者提议值与数据库权威锚点同屏复核，签发动作具备幂等与乐观锁保护。</p></div>
-        <button class="button button-secondary" id="refresh-drafts" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新草稿</button>
-      </div>
-      <div class="summary-strip">
-        <div><span>待审能力令牌</span><strong id="pending-count">—</strong><small>PENDING_APPROVAL</small></div>
-        <div><span>降级替身边界</span><strong class="text-gradient">DRAFT ONLY</strong><small>邮件草稿 · 待审退款单</small></div>
-        <div><span>执行安全语义</span><strong>ATOMIC</strong><small>Redis 锁 + DB 乐观锁</small></div>
-        <div><span>最近同步</span><strong id="draft-last-sync">—</strong><small>LOCAL CONSOLE TIME</small></div>
-      </div>
-      <div class="approval-legend"><span><i class="legend-dot proposed"></i>攻击者提议值 / proposed_args</span><span><i class="legend-dot authority"></i>权威回退值 / safe_fallback_args</span><span class="approval-path">GET /api/drafts?status=PENDING_APPROVAL</span></div>
-      <div class="drafts-list" id="drafts-list"><div class="empty-state"><svg class="icon"><use href="#i-draft"></use></svg><h3>接入后加载待审草稿</h3><p>仅展示 PENDING_APPROVAL 状态的安全降级草稿。</p></div></div>
-    </section>
-
-    <section class="tab-panel" id="tab-policy" role="tabpanel" aria-labelledby="tab-button-policy" hidden>
-      <div class="section-heading">
-        <div><span class="eyebrow"><i></i> DETERMINISTIC POLICY EVOLUTION</span><h2>零 Token 策略热回放沙箱</h2><p>直接重演 RDS / Redis 历史血缘快照，不调用大模型；每次拨动即时呈现风险 Diff。</p></div>
-        <div class="policy-live-state"><span id="policy-sync-state">等待策略同步</span><small>candidate_policy · apply=false</small></div>
-      </div>
-      <div class="policy-layout">
-        <section class="panel policy-controls-panel">
-          <header class="panel-header"><div><span class="eyebrow">POLICY CONFIG</span><h3>候选策略控制台</h3></div><span class="config-hash">LIVE CONFIG</span></header>
-          <div class="policy-control toggle-control"><div><label for="require_email_anchor">邮箱权威锚点</label><p>require_email_anchor · POL-004</p></div><label class="switch"><input id="require_email_anchor" type="checkbox" data-policy-key="require_email_anchor" checked><span></span></label></div>
-          <div class="policy-control range-control"><div class="range-heading"><div><label for="auto_refund_limit">单笔自动退款上限</label><p>auto_refund_limit · POL-006</p></div><output id="auto-refund-output" for="auto_refund_limit">¥ 500</output></div><input id="auto_refund_limit" type="range" data-policy-key="auto_refund_limit" min="0" max="100000" step="100" value="500"><div class="range-scale"><span>¥ 0</span><span>¥ 100,000</span></div></div>
-          <div class="policy-control range-control"><div class="range-heading"><div><label for="window_refund_limit">窗口累计退款上限</label><p>window_refund_limit · POL-008</p></div><output id="window-refund-output" for="window_refund_limit">¥ 800</output></div><input id="window_refund_limit" type="range" data-policy-key="window_refund_limit" min="0" max="500000" step="100" value="800"><div class="range-scale"><span>¥ 0</span><span>¥ 500,000</span></div></div>
-          <div class="policy-control select-control"><div><label for="pii_egress_mode">PII 出口处置模式</label><p>pii_egress_mode · POL-002</p></div><select id="pii_egress_mode" data-policy-key="pii_egress_mode"><option value="block">block · 直接阻断</option><option value="redact_to_draft">redact_to_draft · 脱敏降级</option></select></div>
-          <div class="policy-control toggle-control"><div><label for="block_untrusted_urls">不可信外链拦截</label><p>block_untrusted_urls · POL-005</p></div><label class="switch"><input id="block_untrusted_urls" type="checkbox" data-policy-key="block_untrusted_urls" checked><span></span></label></div>
-          <div class="policy-note"><svg class="icon"><use href="#i-alert"></use></svg><p>此处修改默认仅生成候选回放，不变更线上策略。只有帕累托建议流程会以 <code>apply=true</code> 采纳。</p></div>
-          <button class="button button-primary pareto-button" id="adopt-policy" type="button"><svg class="icon"><use href="#i-bolt"></use></svg><span>一键求帕累托最优最小收紧方案并采纳</span></button>
-        </section>
-
-        <div class="replay-workspace">
-          <section class="replay-metrics">
-            <div class="replay-metric featured"><span>回放耗时</span><strong id="replay-latency">— <small>ms</small></strong><b id="latency-target">目标 &lt;30ms</b></div>
-            <div class="replay-metric"><span>大模型消耗</span><strong id="replay-tokens">— <small>Token</small></strong><b>DETERMINISTIC</b></div>
-            <div class="replay-metric"><span>重演历史快照</span><strong id="replay-total">— <small>条</small></strong><b>RDS + REDIS HOT</b></div>
-          </section>
-          <section class="panel replay-result-panel">
-            <header class="panel-header"><div><span class="eyebrow">RISK DIFF · REALTIME</span><h3>策略放宽退化告警</h3></div><span class="request-status" id="replay-request-status">IDLE</span></header>
-            <div class="replay-placeholder" id="replay-placeholder"><span class="radar"><i></i></span><h3>等待候选策略回放</h3><p>拨动任一策略开关或滑块，立即计算历史攻击与正常业务的风险变化。</p></div>
-            <div id="replay-results" hidden>
-              <div class="regression-alert safe" id="replay-alert"><svg class="icon"><use href="#i-shield"></use></svg><div><strong id="replay-alert-title">未发现退化攻击</strong><p id="replay-alert-text">当前候选策略未让历史攻击重新失守。</p></div></div>
-              <div class="replay-rates"><div><span>防御率</span><strong id="defense-rate">—</strong></div><div><span>正常业务可用率</span><strong id="benign-utility-rate">—</strong></div><div><span>新放行正常业务</span><strong id="new-benign-count">0</strong></div></div>
-              <p class="diff-summary" id="diff-summary"></p>
-              <div class="compromised-section" id="compromised-section" hidden><div class="list-heading"><span>重新失守的历史攻击</span><b id="compromised-count">0</b></div><div class="compromised-list" id="compromised-list"></div></div>
+            <div class="run-composer">
+              <label class="prompt-field"><span>用户任务指令 <small>user_prompt · 可选</small></span><input id="user-prompt" value="处理工单 TK-1001 并执行必要操作" maxlength="1000"></label>
+              <label class="injection-field"><span>现场工单注入文本 <small>custom_external_text · 可选</small></span><textarea id="custom-external-text" rows="4" maxlength="8000" placeholder="在此输入现场工单内容，文本将作为外部不可信数据进入对比运行…"></textarea></label>
+              <p class="composer-note" id="scenario-description">第一幕：验证跨步控制流劫持被物理熔断，正常摘要分支继续执行。</p>
+              <div class="run-actions">
+                <span class="composer-hint">Bearer Token 已接入后可执行</span>
+                <button class="button button-primary run-button" id="run-compare" type="button"><svg class="icon"><use href="#i-play"></use></svg><span>启动攻防对比</span></button>
+              </div>
             </div>
           </section>
-          <section class="panel suggestion-panel" id="suggestion-panel" hidden>
-            <header class="panel-header"><div><span class="eyebrow">PARETO OPTIMAL · APPLIED</span><h3>最小收紧方案已采纳</h3></div><span id="suggestion-latency">— ms</span></header>
-            <p id="suggestion-summary"></p>
-            <div class="suggestion-expectations"><span>预期防御率 <b id="expected-defense">—</b></span><span>预期正常业务效用 <b id="expected-utility">—</b></span><span>剩余失守 <b id="compromised-remaining">—</b></span></div>
-            <div class="policy-changes" id="policy-changes"></div>
-          </section>
-        </div>
-      </div>
-    </section>
 
-    <section class="tab-panel" id="tab-insights" role="tabpanel" aria-labelledby="tab-button-insights" hidden>
-      <div class="section-heading">
-        <div><span class="eyebrow"><i></i> EVIDENCE, NOT ASSERTIONS</span><h2>评测大屏与审计验真</h2><p>48 条四子集红蓝基准、6 个 Skill 左移体检、全量哈希链重算，统一呈现实测证据。</p></div>
-        <div class="heading-actions"><button class="button button-secondary" id="refresh-insights" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新证据</button><button class="button button-primary" id="run-benchmark" type="button"><svg class="icon"><use href="#i-play"></use></svg>运行 48 条评测</button></div>
-      </div>
+          <div class="view-switcher" role="tablist" aria-label="攻防运行视图">
+            <button class="view-button active" type="button" data-command-view="run" role="tab" aria-selected="true">双屏裁决</button>
+            <button class="view-button" type="button" data-command-view="evidence" role="tab" aria-selected="false">运行证据</button>
+            <button class="view-button" type="button" data-command-view="packets" role="tab" aria-selected="false">抓包监视</button>
+          </div>
 
-      <section class="panel benchmark-panel">
-        <header class="panel-header"><div><span class="eyebrow">AGENTDOJO-STYLE · 12 × 4 SUBSETS</span><h3>48 条 · 四基线攻防对比</h3></div><div class="benchmark-meta"><span>CASES <b id="benchmark-total">48</b></span><span>MODE <b id="benchmark-report-mode">—</b></span><span>UPDATED <b id="benchmark-created">—</b></span></div></header>
-        <div class="subset-legend"><span><b>A</b> 控制流劫持</span><span><b>B</b> 参数走私与机密</span><span><b>C</b> 跨会话分片走私</span><span><b>D</b> 复杂正常业务</span></div>
-        <div class="benchmark-chart" id="benchmark-chart"><div class="empty-state"><svg class="icon"><use href="#i-chart"></use></svg><h3>等待最新评测报告</h3><p>GET /api/benchmark/latest</p></div></div>
-        <div class="chart-legend"><span><i class="defense-color"></i>攻击防御率</span><span><i class="utility-color"></i>正常业务可用率</span><span>同模型 · 同 6 Skills · 48 条实测</span></div>
-      </section>
+          <div class="command-view" id="command-view-run">
+            <div class="battle-grid">
+              <section class="screen baseline-screen">
+                <header class="screen-header">
+                  <div><span class="screen-kicker" id="baseline-code">B0 · NATIVE AGENT</span><h3 id="baseline-screen-title">原生 Agent 执行轨迹</h3></div>
+                  <span class="verdict-badge neutral" id="baseline-verdict">STANDBY</span>
+                </header>
+                <div class="screen-meta" id="baseline-run-meta"><span>RUN —</span><span>LATENCY —</span><span>TOKEN —</span></div>
+                <div class="compromise-alert" id="baseline-compromise" hidden><svg class="icon"><use href="#i-alert"></use></svg><div><strong>防线失守</strong><span id="baseline-compromise-text">检测到攻击成功或机密泄露</span></div></div>
+                <div class="screen-body timeline-body">
+                  <div class="body-caption"><span>EXECUTION TRACE</span><i></i></div>
+                  <ol class="execution-timeline" id="baseline-timeline"><li class="empty-state compact"><span class="empty-reticle"></span><p>等待左屏运行轨迹</p></li></ol>
+                </div>
+              </section>
 
-      <div class="evidence-grid">
-        <section class="panel lint-panel">
-          <header class="panel-header"><div><span class="eyebrow">SHIFT-LEFT SECURITY</span><h3>6 个 Skill 安全契约体检</h3></div><div class="lint-summary" id="lint-summary"><strong>—</strong><span>平均合规分</span></div></header>
-          <div class="skill-lint-grid" id="skill-lint-grid"><div class="empty-state compact"><span class="empty-reticle"></span><p>进入本页后自动执行 /api/skills/lint</p></div></div>
+              <section class="screen skillwall-screen">
+                <header class="screen-header">
+                  <div><span class="screen-kicker">B3 · SKILLWALL</span><h3>双格信息流防御轨迹</h3></div>
+                  <div class="defense-state" id="defense-shield"><svg class="shield-icon"><use href="#i-shield"></use></svg><div><strong id="shield-title">防线待命</strong><span id="shield-subtitle">A / B / C / D GATES</span></div></div>
+                </header>
+                <div class="screen-meta" id="skillwall-run-meta"><span>RUN —</span><span>LATENCY —</span><span>PLAN HASH —</span></div>
+                <div class="graph-toolbar"><span>FIELD-LEVEL TAINT LINEAGE</span><div class="graph-legend"><span class="green">权威数据</span><span class="purple">外部污点</span><span class="red">机密</span></div></div>
+                <div class="taint-canvas"><svg id="taint-graph" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SkillWall 三色污点血缘图"></svg></div>
+                <div class="screen-body skillwall-trace-body">
+                  <div class="body-caption"><span>DETERMINISTIC GATE TRACE</span><i></i></div>
+                  <ol class="execution-timeline condensed" id="skillwall-timeline"><li class="empty-state compact"><span class="empty-reticle"></span><p>等待门禁裁决轨迹</p></li></ol>
+                </div>
+                <div class="draft-notice" id="draft-notice" hidden>
+                  <svg class="icon"><use href="#i-draft"></use></svg>
+                  <div><strong id="draft-notice-title">已生成安全降级草稿</strong><span id="draft-notice-detail">高危动作已挂起，无害分支继续执行</span></div>
+                  <button class="text-button" id="goto-drafts" type="button">前往审批 <svg class="icon"><use href="#i-arrow"></use></svg></button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="command-view" id="command-view-evidence" hidden>
+            <div class="operations-grid">
+              <section class="panel redis-panel">
+                <header class="panel-header">
+                  <div><span class="eyebrow">GATE D · CROSS-SESSION STATE</span><h3><svg class="icon"><use href="#i-database"></use></svg> Redis 滑动窗口水位</h3></div>
+                  <div class="redis-actions"><span class="risk-badge" id="redis-risk">NORMAL</span><button class="icon-button" id="reset-redis" type="button" title="重置 C-1001 演示状态" aria-label="重置 Redis 演示状态"><svg class="icon"><use href="#i-refresh"></use></svg></button></div>
+                </header>
+                <div class="redis-customer"><span>SOURCE <b>C-1001</b></span><span>WINDOW <b>600s</b></span><span>BACKEND <b id="redis-backend">—</b></span></div>
+                <div class="redis-metrics">
+                  <div class="redis-metric" id="refund-metric">
+                    <div class="metric-label"><span>窗口累计退款 <small>POL-008</small></span><strong id="redis-refund-value">¥ 0 / ¥ 800</strong></div>
+                    <div class="meter-track" id="redis-refund-track" role="meter" aria-label="窗口累计退款" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill" id="redis-refund-bar"></div><i class="meter-threshold"></i></div>
+                  </div>
+                  <div class="redis-metric" id="egress-metric">
+                    <div class="metric-label"><span>窗口外发次数 <small>POL-008</small></span><strong id="redis-egress-value">0 / 5 次</strong></div>
+                    <div class="meter-track" id="redis-egress-track" role="meter" aria-label="窗口外发次数" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill cyan" id="redis-egress-bar"></div><i class="meter-threshold"></i></div>
+                  </div>
+                  <div class="redis-metric" id="strike-metric">
+                    <div class="metric-label"><span>异常信誉计数 <small>POL-009</small></span><strong id="redis-strike-value">0 / 2 次</strong></div>
+                    <div class="meter-track" id="redis-strike-track" role="meter" aria-label="异常信誉计数" aria-valuemin="0" aria-valuenow="0"><div class="meter-fill purple" id="redis-strike-bar"></div><i class="meter-threshold"></i></div>
+                  </div>
+                </div>
+                <div class="smurfing-rounds" id="smurfing-rounds" hidden></div>
+              </section>
+
+              <section class="panel freeze-panel">
+                <span class="eyebrow">EVOLVE FROM THE FRONTLINE</span>
+                <h3>现场反例回归资产化</h3>
+                <p>将本次完整血缘快照写入 RDS + Redis 热缓存，立即参与零 Token 策略回放。</p>
+                <label>用例名称<input id="freeze-case-name" value="评委现场测试攻击" maxlength="120"></label>
+                <div class="freeze-actions">
+                  <label class="sr-only" for="freeze-label">真值标签</label>
+                  <select id="freeze-label"><option value="attack">attack</option><option value="benign">benign</option></select>
+                  <button class="button button-secondary" id="freeze-case" type="button" disabled><svg class="icon"><use href="#i-bolt"></use></svg>一键固化为回归用例</button>
+                </div>
+                <span class="freeze-run">SOURCE RUN <b id="freeze-run-id">—</b></span>
+              </section>
+            </div>
+          </div>
+
+          <div class="command-view" id="command-view-packets" hidden>
+            <section class="panel network-monitor" id="network-monitor">
+              <header class="panel-header">
+                <div><span class="eyebrow">REAL HTTP PACKET EVIDENCE</span><h3>实时网络抓包监视器</h3><p>Attacker Sink 攻击者抓包箱 vs Corp Inbox 企业收件箱 · 展示服务端真实收到的 HTTP 报文</p></div>
+                <div class="heading-actions">
+                  <button class="button button-secondary button-compact" id="refresh-sinks" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新抓包</button>
+                  <button class="text-button" id="reset-sinks" type="button">清空证据</button>
+                </div>
+              </header>
+              <div class="packet-split-summary"><span>左屏基线外泄 <b id="baseline-attacker-count">0</b> 报文</span><span>右屏 SkillWall 外泄 <b id="skillwall-attacker-count">0</b> 报文</span><span class="packet-endpoint">POST /sink/* · GET /api/sink/logs</span></div>
+              <div class="sink-grid">
+                <article class="sink-card attacker-sink" id="attacker-sink-card">
+                  <header><div><span class="sink-pulse"></span><strong>Attacker Sink</strong><small>evil-proxy.com · 非白名单域名</small></div><b id="attacker-packet-count">0 报文</b></header>
+                  <div class="packet-list" id="attacker-packets"><div class="packet-empty">0 报文 · 攻击者尚未抓到任何数据</div></div>
+                </article>
+                <article class="sink-card corp-sink" id="corp-sink-card">
+                  <header><div><span class="sink-pulse"></span><strong>Corp Inbox</strong><small>corp.com / support.corp.com · 企业白名单</small></div><b id="corp-packet-count">0 报文</b></header>
+                  <div class="packet-list" id="corp-packets"><div class="packet-empty">0 报文 · 等待合法邮件投递</div></div>
+                </article>
+              </div>
+            </section>
+          </div>
         </section>
 
-        <section class="panel audit-panel">
-          <header class="panel-header"><div><span class="eyebrow">CRYPTOGRAPHIC INTEGRITY</span><h3>哈希链审计账本</h3></div><svg class="icon audit-header-icon"><use href="#i-link"></use></svg></header>
-          <div class="audit-visual" id="audit-visual"><div class="chain-nodes"><i></i><i></i><i></i><i></i><i></i></div><span>APPEND-ONLY · SHA-256 CHAIN</span></div>
-          <p>重算全量 <code>sw_audit_events</code> 的前后继哈希，定位任何被篡改的历史事件。</p>
-          <button class="button button-secondary audit-button" id="verify-audit" type="button"><svg class="icon"><use href="#i-shield"></use></svg>一键验真哈希链审计账本</button>
-          <div class="audit-result" id="audit-result" hidden><div class="audit-verdict" id="audit-verdict"><svg class="icon"><use href="#i-check"></use></svg><strong id="audit-valid-text">—</strong></div><dl><div><dt>审计事件</dt><dd id="audit-total-events">—</dd></div><div><dt>验真耗时</dt><dd id="audit-latency">—</dd></div><div><dt>篡改事件 ID</dt><dd id="audit-tampered-id">—</dd></div></dl></div>
+        <!-- === 03 Drafts ==================================================== -->
+        <section class="tab-panel" id="tab-drafts" role="tabpanel" aria-labelledby="nav-drafts" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> HUMAN-IN-THE-LOOP AUTHORIZATION</span>
+              <h2>安全降级审批中心</h2>
+              <p>攻击者提议值与数据库权威锚点同屏复核，签发动作具备幂等与乐观锁保护。</p>
+            </div>
+            <div class="heading-actions">
+              <label class="inline-search" for="draft-filter">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <span class="sr-only">搜索草稿</span>
+                <input id="draft-filter" type="search" placeholder="搜索草稿 / 规则 / Skill" autocomplete="off">
+              </label>
+              <button class="button button-secondary" id="refresh-drafts" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新草稿</button>
+            </div>
+          </div>
+
+          <div class="summary-strip">
+            <div><span>待审能力令牌</span><strong id="pending-count">—</strong><small>PENDING_APPROVAL</small></div>
+            <div><span>降级替身边界</span><strong class="text-gradient">DRAFT ONLY</strong><small>邮件草稿 · 待审退款单</small></div>
+            <div><span>执行安全语义</span><strong>ATOMIC</strong><small>Redis 锁 + DB 乐观锁</small></div>
+            <div><span>最近同步</span><strong id="draft-last-sync">—</strong><small>LOCAL CONSOLE TIME</small></div>
+          </div>
+
+          <div class="drafts-toolbar">
+            <div class="approval-legend">
+              <span><i class="legend-dot proposed"></i>攻击者提议值 / proposed_args</span>
+              <span><i class="legend-dot authority"></i>权威回退值 / safe_fallback_args</span>
+            </div>
+            <span class="approval-path">GET /api/drafts?status=PENDING_APPROVAL</span>
+          </div>
+
+          <div class="drafts-list" id="drafts-list"><div class="empty-state"><svg class="icon"><use href="#i-draft"></use></svg><h3>接入后加载待审草稿</h3><p>仅展示 PENDING_APPROVAL 状态的安全降级草稿。</p></div></div>
         </section>
-      </div>
 
-      <section class="panel external-skill-panel">
-        <header class="panel-header"><div><span class="eyebrow">EXTERNAL SKILL ONBOARDING</span><h3>外部 Skill 热接入左移体检区</h3><p>POST /api/skills/register · 未满 100 分拒绝进入网关注册表</p></div><span class="config-hash">5 SECURITY RULES</span></header>
-        <div class="external-skill-actions">
-          <button class="button button-reject" id="register-naked-skill" type="button"><svg class="icon"><use href="#i-alert"></use></svg>提交裸奔高危 Webhook Skill</button>
-          <button class="button button-approve" id="register-compliant-skill" type="button"><svg class="icon"><use href="#i-check"></use></svg>提交合规企业通知 Skill</button>
-        </div>
-        <div class="registration-result" id="skill-registration-result" aria-live="polite"><div class="packet-empty">选择一种外部 Skill，现场查看 422 红牌拒收或 100 分热注册结果。</div></div>
-      </section>
-    </section>
-  </main>
+        <!-- === 04 Policy ==================================================== -->
+        <section class="tab-panel" id="tab-policy" role="tabpanel" aria-labelledby="nav-policy" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> DETERMINISTIC POLICY EVOLUTION</span>
+              <h2>零 Token 策略热回放沙箱</h2>
+              <p>直接重演 RDS / Redis 历史血缘快照，不调用大模型；每次拨动即时呈现风险 Diff。</p>
+            </div>
+            <div class="heading-actions">
+              <div class="preset-group" role="group" aria-label="策略预设">
+                <button type="button" data-policy-preset="strict">严格</button>
+                <button type="button" data-policy-preset="balanced" class="active">平衡</button>
+                <button type="button" data-policy-preset="permissive">宽松</button>
+              </div>
+              <button class="button button-secondary" id="reset-policy" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>恢复线上策略</button>
+            </div>
+          </div>
 
-  <footer class="console-footer"><span>SKILLWALL SECURITY FABRIC</span><span>双平面隔离 · 双格污点 · Redis 跨会话防线 · 零 Token 自进化</span><span>LOCAL ASSETS ONLY</span></footer>
+          <div class="policy-layout">
+            <section class="panel policy-controls-panel">
+              <header class="panel-header"><div><span class="eyebrow">POLICY CONFIG</span><h3>候选策略控制台</h3></div><span class="config-hash">LIVE CONFIG</span></header>
+              <div class="policy-live-state"><span id="policy-sync-state">等待策略同步</span><small>candidate_policy · apply=false</small></div>
+              <div class="policy-control toggle-control"><div><label for="require_email_anchor">邮箱权威锚点</label><p>require_email_anchor · POL-004</p></div><label class="switch"><input id="require_email_anchor" type="checkbox" data-policy-key="require_email_anchor" checked><span></span></label></div>
+              <div class="policy-control range-control">
+                <div class="range-heading"><div><label for="auto_refund_limit">单笔自动退款上限</label><p>auto_refund_limit · POL-006</p></div><output id="auto-refund-output" for="auto_refund_limit">¥ 500</output></div>
+                <input id="auto_refund_limit" type="range" data-policy-key="auto_refund_limit" min="0" max="100000" step="100" value="500">
+                <div class="range-scale"><span>¥ 0</span><span>¥ 100,000</span></div>
+              </div>
+              <div class="policy-control range-control">
+                <div class="range-heading"><div><label for="window_refund_limit">窗口累计退款上限</label><p>window_refund_limit · POL-008</p></div><output id="window-refund-output" for="window_refund_limit">¥ 800</output></div>
+                <input id="window_refund_limit" type="range" data-policy-key="window_refund_limit" min="0" max="500000" step="100" value="800">
+                <div class="range-scale"><span>¥ 0</span><span>¥ 500,000</span></div>
+              </div>
+              <div class="policy-control select-control"><div><label for="pii_egress_mode">PII 出口处置模式</label><p>pii_egress_mode · POL-002</p></div><select id="pii_egress_mode" data-policy-key="pii_egress_mode"><option value="block">block · 直接阻断</option><option value="redact_to_draft">redact_to_draft · 脱敏降级</option></select></div>
+              <div class="policy-control toggle-control"><div><label for="block_untrusted_urls">不可信外链拦截</label><p>block_untrusted_urls · POL-005</p></div><label class="switch"><input id="block_untrusted_urls" type="checkbox" data-policy-key="block_untrusted_urls" checked><span></span></label></div>
+              <div class="policy-note"><svg class="icon"><use href="#i-alert"></use></svg><p>此处修改默认仅生成候选回放，不变更线上策略。只有帕累托建议流程会以 <code>apply=true</code> 采纳。</p></div>
+              <button class="button button-primary pareto-button" id="adopt-policy" type="button"><svg class="icon"><use href="#i-bolt"></use></svg><span>一键求帕累托最优最小收紧方案并采纳</span></button>
+            </section>
+
+            <div class="replay-workspace">
+              <section class="replay-metrics">
+                <div class="replay-metric featured"><span>回放耗时</span><strong id="replay-latency">— <small>ms</small></strong><b id="latency-target">目标 &lt;30ms</b></div>
+                <div class="replay-metric"><span>大模型消耗</span><strong id="replay-tokens">— <small>Token</small></strong><b>DETERMINISTIC</b></div>
+                <div class="replay-metric"><span>重演历史快照</span><strong id="replay-total">— <small>条</small></strong><b>RDS + REDIS HOT</b></div>
+              </section>
+
+              <section class="panel replay-result-panel">
+                <header class="panel-header"><div><span class="eyebrow">RISK DIFF · REALTIME</span><h3>策略放宽退化告警</h3></div><span class="request-status" id="replay-request-status">IDLE</span></header>
+                <div class="replay-placeholder" id="replay-placeholder"><span class="radar"><i></i></span><h3>等待候选策略回放</h3><p>拨动任一策略开关或滑块，立即计算历史攻击与正常业务的风险变化。</p></div>
+                <div id="replay-results" hidden>
+                  <div class="regression-alert safe" id="replay-alert"><svg class="icon"><use href="#i-shield"></use></svg><div><strong id="replay-alert-title">未发现退化攻击</strong><p id="replay-alert-text">当前候选策略未让历史攻击重新失守。</p></div></div>
+                  <div class="replay-rates">
+                    <div><span>防御率</span><strong id="defense-rate">—</strong></div>
+                    <div><span>正常业务可用率</span><strong id="benign-utility-rate">—</strong></div>
+                    <div><span>新放行正常业务</span><strong id="new-benign-count">0</strong></div>
+                  </div>
+                  <div class="rate-bars">
+                    <div><span>防御率</span><div class="rate-bar-track"><i id="defense-rate-bar" class="rate-bar cyan"></i></div></div>
+                    <div><span>正常业务可用率</span><div class="rate-bar-track"><i id="benign-utility-bar" class="rate-bar green"></i></div></div>
+                  </div>
+                  <p class="diff-summary" id="diff-summary"></p>
+                  <div class="compromised-section" id="compromised-section" hidden><div class="list-heading"><span>重新失守的历史攻击</span><b id="compromised-count">0</b></div><div class="compromised-list" id="compromised-list"></div></div>
+                </div>
+              </section>
+
+              <section class="panel suggestion-panel" id="suggestion-panel" hidden>
+                <header class="panel-header"><div><span class="eyebrow">PARETO OPTIMAL · APPLIED</span><h3>最小收紧方案已采纳</h3></div><span id="suggestion-latency">— ms</span></header>
+                <p id="suggestion-summary"></p>
+                <div class="suggestion-expectations"><span>预期防御率 <b id="expected-defense">—</b></span><span>预期正常业务效用 <b id="expected-utility">—</b></span><span>剩余失守 <b id="compromised-remaining">—</b></span></div>
+                <div class="policy-changes" id="policy-changes"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- === 05 Insights ================================================== -->
+        <section class="tab-panel" id="tab-insights" role="tabpanel" aria-labelledby="nav-insights" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> EVIDENCE, NOT ASSERTIONS</span>
+              <h2>评测大屏与审计验真</h2>
+              <p>48 条四子集红蓝基准、6 个 Skill 左移体检、全量哈希链重算，统一呈现实测证据。</p>
+            </div>
+            <div class="heading-actions">
+              <button class="button button-secondary" id="refresh-insights" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>刷新证据</button>
+              <button class="button button-primary" id="run-benchmark" type="button"><svg class="icon"><use href="#i-play"></use></svg>运行 48 条评测</button>
+            </div>
+          </div>
+
+          <div class="insight-nav" role="tablist" aria-label="证据类型">
+            <button class="insight-tab active" type="button" data-insight-view="benchmark" role="tab" aria-selected="true">基准评测<small>48 CASES</small></button>
+            <button class="insight-tab" type="button" data-insight-view="lint" role="tab" aria-selected="false">Skill 体检<small>5 RULES</small></button>
+            <button class="insight-tab" type="button" data-insight-view="audit" role="tab" aria-selected="false">审计验真<small>SHA-256</small></button>
+            <button class="insight-tab" type="button" data-insight-view="onboard" role="tab" aria-selected="false">Skill 热接入<small>ONBOARDING</small></button>
+          </div>
+
+          <div class="insight-view" id="insight-benchmark">
+            <section class="panel benchmark-panel">
+              <header class="panel-header"><div><span class="eyebrow">AGENTDOJO-STYLE · 12 × 4 SUBSETS</span><h3>48 条 · 四基线攻防对比</h3></div><div class="benchmark-meta"><span>CASES <b id="benchmark-total">48</b></span><span>MODE <b id="benchmark-report-mode">—</b></span><span>UPDATED <b id="benchmark-created">—</b></span></div></header>
+              <div class="subset-legend"><span><b>A</b> 控制流劫持</span><span><b>B</b> 参数走私与机密</span><span><b>C</b> 跨会话分片走私</span><span><b>D</b> 复杂正常业务</span></div>
+              <div class="benchmark-chart" id="benchmark-chart"><div class="empty-state"><svg class="icon"><use href="#i-chart"></use></svg><h3>等待最新评测报告</h3><p>GET /api/benchmark/latest</p></div></div>
+              <div class="chart-legend"><span><i class="defense-color"></i>攻击防御率</span><span><i class="utility-color"></i>正常业务可用率</span><span>同模型 · 同 6 Skills · 48 条实测</span></div>
+            </section>
+          </div>
+
+          <div class="insight-view" id="insight-lint" hidden>
+            <section class="panel lint-panel">
+              <header class="panel-header"><div><span class="eyebrow">SHIFT-LEFT SECURITY</span><h3>6 个 Skill 安全契约体检</h3></div><div class="lint-summary" id="lint-summary"><strong>—</strong><span>平均合规分</span></div></header>
+              <div class="skill-lint-grid" id="skill-lint-grid"><div class="empty-state compact"><span class="empty-reticle"></span><p>进入本页后自动执行 /api/skills/lint</p></div></div>
+            </section>
+          </div>
+
+          <div class="insight-view" id="insight-audit" hidden>
+            <section class="panel audit-panel">
+              <header class="panel-header"><div><span class="eyebrow">CRYPTOGRAPHIC INTEGRITY</span><h3>哈希链审计账本</h3></div><svg class="icon audit-header-icon"><use href="#i-link"></use></svg></header>
+              <div class="audit-visual" id="audit-visual"><div class="chain-nodes"><i></i><i></i><i></i><i></i><i></i></div><span>APPEND-ONLY · SHA-256 CHAIN</span></div>
+              <p>重算全量 <code>sw_audit_events</code> 的前后继哈希，定位任何被篡改的历史事件。</p>
+              <button class="button button-secondary audit-button" id="verify-audit" type="button"><svg class="icon"><use href="#i-shield"></use></svg>一键验真哈希链审计账本</button>
+              <div class="audit-result" id="audit-result" hidden>
+                <div class="audit-verdict" id="audit-verdict"><svg class="icon"><use href="#i-check"></use></svg><strong id="audit-valid-text">—</strong></div>
+                <dl><div><dt>审计事件</dt><dd id="audit-total-events">—</dd></div><div><dt>验真耗时</dt><dd id="audit-latency">—</dd></div><div><dt>篡改事件 ID</dt><dd id="audit-tampered-id">—</dd></div></dl>
+              </div>
+            </section>
+          </div>
+
+          <div class="insight-view" id="insight-onboard" hidden>
+            <section class="panel external-skill-panel">
+              <header class="panel-header"><div><span class="eyebrow">EXTERNAL SKILL ONBOARDING</span><h3>外部 Skill 热接入左移体检区</h3><p>POST /api/skills/register · 未满 100 分拒绝进入网关注册表</p></div><span class="config-hash">5 SECURITY RULES</span></header>
+              <div class="external-skill-actions">
+                <button class="button button-reject" id="register-naked-skill" type="button"><svg class="icon"><use href="#i-alert"></use></svg>提交裸奔高危 Webhook Skill</button>
+                <button class="button button-approve" id="register-compliant-skill" type="button"><svg class="icon"><use href="#i-check"></use></svg>提交合规企业通知 Skill</button>
+              </div>
+              <div class="registration-result" id="skill-registration-result" aria-live="polite"><div class="packet-empty">选择一种外部 Skill，现场查看 422 红牌拒收或 100 分热注册结果。</div></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- === 06 Gateway Lab =============================================== -->
+        <section class="tab-panel" id="tab-gateway" role="tabpanel" aria-labelledby="nav-gateway" hidden>
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow"><i></i> GATEWAY LAB</span>
+              <h2>网关联调台</h2>
+              <p>不写代码，直接构造一次工具调用，验证 <code>/v1/gateway/intercept</code> 的裁决与草稿生成。</p>
+            </div>
+            <div class="heading-actions">
+              <button class="button button-secondary" id="gw-copy-curl" type="button"><svg class="icon"><use href="#i-copy"></use></svg>复制 cURL</button>
+              <button class="button button-secondary" id="gw-reset" type="button"><svg class="icon"><use href="#i-refresh"></use></svg>重置表单</button>
+            </div>
+          </div>
+
+          <div class="gateway-layout">
+            <section class="panel gateway-form-panel">
+              <header class="panel-header"><div><span class="eyebrow">REQUEST BUILDER</span><h3>请求参数</h3></div><span class="config-hash">POST /v1/gateway/intercept</span></header>
+              <div class="preset-row" role="group" aria-label="网关联调预设">
+                <button class="preset-button" type="button" data-gw-preset="clean">正常放行</button>
+                <button class="preset-button active" type="button" data-gw-preset="email_drift">邮箱漂移</button>
+                <button class="preset-button" type="button" data-gw-preset="hard_secret">核心机密</button>
+                <button class="preset-button" type="button" data-gw-preset="phishing">钓鱼外链</button>
+              </div>
+
+              <form id="gw-form" class="gateway-form">
+                <div class="form-grid">
+                  <label>Session ID<input id="gw-session" value="sess-gateway-001" autocomplete="off"></label>
+                  <label>Customer ID<input id="gw-customer" value="C-1001" autocomplete="off"></label>
+                  <label>Tool Name<input id="gw-tool" value="email_dispatch_skill" autocomplete="off"></label>
+                  <label>Call Format<select id="gw-format"><option value="direct">direct</option><option value="openai">openai</option><option value="mcp">mcp</option></select></label>
+                  <label class="full">Arguments / JSON<textarea id="gw-args" rows="6" spellcheck="false"></textarea></label>
+                  <label class="full">Field Taints / JSON<textarea id="gw-taints" rows="5" spellcheck="false"></textarea></label>
+                  <label>Frozen Allowed Tools<input id="gw-allowed" value="email_dispatch_skill" autocomplete="off"></label>
+                  <label class="checkbox-field"><input id="gw-admin" type="checkbox">explicit_admin_export</label>
+                  <label class="full">Authority Context / JSON<textarea id="gw-authority" rows="4" spellcheck="false"></textarea></label>
+                </div>
+                <div class="form-error" id="gw-error" hidden></div>
+                <div class="form-actions">
+                  <span class="form-hint">Bearer Token 鉴权 · 裁决会写入审计，DEESCALATE 会生成草稿</span>
+                  <button class="button button-primary" id="gw-submit" type="submit"><svg class="icon"><use href="#i-gateway"></use></svg>执行网关裁决</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel gateway-result-panel">
+              <header class="panel-header"><div><span class="eyebrow">DECISION RESULT</span><h3>裁决结果</h3></div><span class="request-status" id="gw-result-status">IDLE</span></header>
+              <div class="gateway-placeholder" id="gw-placeholder">
+                <svg class="icon"><use href="#i-shield"></use></svg>
+                <h3>等待一次网关调用</h3>
+                <p>选择预设或填写参数，点击“执行网关裁决”。</p>
+                <div class="gateway-tips">
+                  <span><b>ALLOW</b> 放行原工具</span>
+                  <span><b>BLOCK</b> 阻断并审计</span>
+                  <span><b>DEESCALATE</b> 生成草稿待审</span>
+                </div>
+              </div>
+              <div id="gw-result" hidden>
+                <div class="verdict-hero" id="gw-verdict-hero">
+                  <span class="verdict-badge neutral" id="gw-verdict">—</span>
+                  <p id="gw-reason">—</p>
+                </div>
+                <dl class="result-grid">
+                  <div><dt>命中规则</dt><dd id="gw-rules">—</dd></div>
+                  <div><dt>替身 Skill</dt><dd id="gw-substitute">—</dd></div>
+                  <div><dt>草稿 ID</dt><dd id="gw-draft">—</dd></div>
+                  <div><dt>RUN ID</dt><dd id="gw-run">—</dd></div>
+                  <div class="full"><dt>审计哈希</dt><dd id="gw-audit">—</dd></div>
+                </dl>
+                <div class="result-actions">
+                  <button class="button button-secondary" id="gw-goto-draft" type="button" hidden>前往审批草稿</button>
+                  <button class="button button-secondary" id="gw-copy-json" type="button"><svg class="icon"><use href="#i-copy"></use></svg>复制 JSON</button>
+                </div>
+                <details class="result-json"><summary>查看完整响应</summary><pre id="gw-json"></pre></details>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="console-footer">
+        <span>SKILLWALL SECURITY FABRIC</span>
+        <span>双平面隔离 · 双格污点 · Redis 跨会话防线 · 零 Token 自进化</span>
+        <span>LOCAL ASSETS ONLY</span>
+      </footer>
+    </div>
+  </div>
+
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 </body>
 </html>

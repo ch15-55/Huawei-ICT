@@ -21,6 +21,7 @@ _TEST_ENV = {
     "AUTH_PASSWORD": "skillwall-demo-pass",
     "JWT_SECRET": "skillwall-test-jwt-secret",
     "REDIS_URL": "",
+    "DATABASE_URL": "sqlite:///:memory:",
     "CANARY_PREFIX": "SW-CANARY-",
 }
 

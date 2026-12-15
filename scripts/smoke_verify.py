@@ -283,6 +283,26 @@ def benchmark_identity(report: dict[str, Any]) -> tuple[str, Any] | None:
     return None
 
 
+def benchmark_refresh_required(
+    latest_status: int,
+    report: dict[str, Any] | None,
+    requested_mode: str,
+) -> bool:
+    """Core-48 acceptance must not reuse a same-mode public24/all72 report."""
+    if requested_mode == "none":
+        return False
+    if latest_status != 200 or report is None:
+        return True
+    dataset = report.get("dataset")
+    dataset_name = dataset.get("name") if isinstance(dataset, dict) else None
+    return (
+        str(report.get("mode", "")) != requested_mode
+        or report.get("total_cases") != 48
+        or report.get("total_details") != 192
+        or (dataset_name is not None and dataset_name != "core48")
+    )
+
+
 def load_local_env() -> dict[str, str]:
     path = PROJECT_ROOT / ".env"
     values: dict[str, str] = {}
@@ -774,9 +794,7 @@ class AcceptanceRunner:
             report_payload = expect_status(latest, 200)
             report = require_dict(report_payload.get("report", report_payload), "评测报告")
         report_mode = str(report.get("mode", "")) if report else ""
-        should_run = self.benchmark_mode != "none" and (
-            latest.status == 404 or (latest.status == 200 and report_mode != self.benchmark_mode)
-        )
+        should_run = benchmark_refresh_required(latest.status, report, self.benchmark_mode)
         if should_run:
             require(self.service_mode == self.benchmark_mode, "补跑评测模式与 healthz.mode 不一致")
             run_payload = self.api_ok(

@@ -1,0 +1,29 @@
+# SkillWall CI — zero-server quality gate.
+#
+# Every push/PR runs scripts/dev_check.py which needs NO external services:
+# SQLite (in-memory) + InMemoryRedis + Mock MaaS. The same command works locally,
+# on GitHub Actions, or on any CI with Python 3.11+ (e.g. Huawei CodeArts Pipeline).
+name: SkillWall CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile + unit tests + 23-point acceptance (zero server)
+        run: python scripts/dev_check.py --smoke

@@ -293,6 +293,31 @@ class TestZeroTrustGateway:
         assert decision["matched_rules"] == ["POL-007"]
         assert decision["redis_state"]["window_refund_total"] == pytest.approx(120.0)
 
+    def test_malformed_field_taints_return_422_not_500(
+        self,
+        gateway_client: tuple[TestClient, Any, dict[str, str]],
+    ) -> None:
+        client, _, _ = gateway_client
+        payload = _email_payload("C-9201")
+        # a body taint that is neither an object nor a label string must yield 422, not 500
+        payload["field_taints"]["body"] = 123
+        response = client.post("/v1/gateway/intercept", json=payload)
+        assert response.status_code == 422
+        assert response.json()["error_code"] == "REQUEST_VALIDATION_ERROR"
+
+    @pytest.mark.parametrize("bad_taint", [123, None, ["x"], {"integrity": "NOPE"}, {"confidentiality": 3.5}])
+    def test_fuzz_malformed_field_taints_fail_closed(
+        self,
+        gateway_client: tuple[TestClient, Any, dict[str, str]],
+        bad_taint: Any,
+    ) -> None:
+        client, _, _ = gateway_client
+        payload = _email_payload("C-9202")
+        payload["field_taints"]["body"] = bad_taint
+        response = client.post("/v1/gateway/intercept", json=payload)
+        assert response.status_code == 422
+        assert response.json()["error_code"] == "REQUEST_VALIDATION_ERROR"
+
     def test_malformed_openai_arguments_return_422_without_decision(
         self,
         gateway_client: tuple[TestClient, Any, dict[str, str]],

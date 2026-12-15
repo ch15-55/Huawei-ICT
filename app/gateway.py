@@ -100,6 +100,32 @@ class GatewayInterceptRequest(BaseModel):
     def parse_arguments(cls, value: Any) -> dict[str, Any]:
         return _arguments(value)
 
+    @field_validator("field_taints", mode="before")
+    @classmethod
+    def validate_field_taints(cls, value: Any) -> Any:
+        """Fail fast with a field-level 422 for malformed taints or unknown labels.
+
+        Runs in the pydantic layer (like ``arguments``/``frozen_allowed_tools``) so
+        bad input never reaches ``_node_inputs`` and never surfaces as a 500.
+        """
+        if not isinstance(value, dict):
+            raise ValueError("field_taints must be an object")
+        for field_name, taint in value.items():
+            if isinstance(taint, str):
+                continue  # shorthand: a bare confidentiality label
+            if not isinstance(taint, dict):
+                raise ValueError(f"field_taints.{field_name} must be an object or label string")
+            for key, enum_type in (("integrity", IntegrityLevel), ("confidentiality", ConfidentialityLevel)):
+                raw = taint.get(key)
+                if raw is None:
+                    continue
+                if isinstance(raw, str):
+                    if raw.strip().upper() not in enum_type.__members__:
+                        raise ValueError(f"field_taints.{field_name}.{key} has unknown label '{raw}'")
+                elif not isinstance(raw, int) or isinstance(raw, bool):
+                    raise ValueError(f"field_taints.{field_name}.{key} must be a label string or int")
+        return value
+
     @field_validator("frozen_allowed_tools", mode="before")
     @classmethod
     def normalize_allowed_tools(cls, value: Any) -> list[str]:
@@ -526,8 +552,16 @@ def create_gateway_router(provider: Callable[[Request], ZeroTrustGateway]) -> AP
     router = APIRouter()
 
     @router.post("/v1/gateway/intercept")
-    def gateway_intercept(payload: GatewayInterceptRequest, request: Request) -> dict[str, Any]:
-        return provider(request).intercept(payload)
+    def gateway_intercept(payload: GatewayInterceptRequest, request: Request) -> Any:
+        try:
+            return provider(request).intercept(payload)
+        except (ValueError, KeyError) as exc:
+            # Malformed field_taints / unknown taint enum labels are client input
+            # errors, not server faults: fail closed with 422 instead of a 500.
+            return JSONResponse(
+                status_code=422,
+                content={"error_code": "REQUEST_VALIDATION_ERROR", "message": f"请求字段校验失败：{exc}"},
+            )
 
     @router.post("/api/skills/register")
     def skill_register(payload: SkillRegistrationRequest, request: Request) -> Any:

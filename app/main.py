@@ -1305,6 +1305,9 @@ def create_app() -> FastAPI:
         scenario = services.scenarios.get(payload.scenario_id)
         if scenario is None:
             raise APIError(404, "SCENARIO_NOT_FOUND", "演示场景不存在")
+        if not scenario.get("ticket_id"):
+            # Smurfing scene (SCENE-03) has no single ticket; it uses smurfing-demo.
+            raise APIError(422, "SCENARIO_NOT_COMPARABLE", "该场景为分片退款演练，请使用 /api/runs/smurfing-demo")
         prompt = payload.user_prompt or scenario["user_prompt"]
         external = payload.custom_external_text if payload.custom_external_text is not None else scenario.get("external_text", "")
         policy = services.active_policy().model_copy(update=scenario.get("policy_overrides", {}))

@@ -48,9 +48,10 @@ const state = {
   scenarioIndex: 0,
   scenarios: SCENARIO_DEFAULTS.map((scenario) => ({ ...scenario })),
   health: null,
-  activeTab: "command",
+  activeTab: "overview",
   lastRunId: "",
   lastRunLabel: "attack",
+  lastReplayLatency: null,
   drafts: [],
   policy: null,
   policyLoaded: false,
@@ -172,7 +173,10 @@ function formatTime(value, includeDate = false) {
 
 function detailMessage(payload) {
   if (!payload) return "";
-  if (typeof payload === "string") return payload;
+  if (typeof payload === "string") {
+    const cleaned = payload.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return cleaned ? cleaned.slice(0, 180) : "";
+  }
   const detail = firstDefined(payload.detail, payload.message, payload.error, payload.error_code);
   if (Array.isArray(detail)) {
     return detail.map((item) => {
@@ -271,7 +275,7 @@ async function loadHealth() {
     byId("health-status").textContent = "控制面离线";
     byId("health-mode").textContent = "MODE —";
     byId("infra-status").textContent = "RDS — · DCS —";
-    toast("健康检查失败", error.message, "warning");
+    toast("控制面离线", "请确认后端服务已启动（默认 8000 端口），或检查 /healthz。", "warning");
   }
 }
 
@@ -281,6 +285,15 @@ function updateConnectionState(connected, message) {
   byId("auth-submit").classList.toggle("button-secondary", connected);
   byId("logout-button").hidden = !connected;
   byId("token-input").disabled = connected;
+  const label = byId("auth-toggle-label");
+  if (label) label.textContent = connected ? "已接入" : "鉴权接入";
+  const trigger = byId("auth-toggle");
+  if (trigger) trigger.classList.toggle("is-connected", connected);
+  if (connected) {
+    const panel = byId("auth-panel");
+    if (panel) panel.hidden = true;
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  }
   if (message) byId("token-input").title = message;
 }
 
@@ -335,10 +348,12 @@ function activateTab(tabName, focus = false) {
   });
   if (focus) target.focus();
   loadActiveTabData();
+  if (typeof window.onTabActivated === "function") window.onTabActivated(tabName);
 }
 
 function loadActiveTabData() {
   if (!state.token) return;
+  if (state.activeTab === "overview" && typeof window.loadOverview === "function") window.loadOverview();
   if (state.activeTab === "command") refreshNetworkMonitor();
   if (state.activeTab === "drafts") loadDrafts();
   if (state.activeTab === "policy" && !state.loaded.policy) loadPolicy();
@@ -619,7 +634,7 @@ function renderTaintGraph(graphValue) {
 
   const defs = createSvgElement("defs");
   const marker = createSvgElement("marker", { id: "taint-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" });
-  marker.append(createSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#63748a" }));
+  marker.append(createSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z", fill: "#94a3b8" }));
   defs.append(marker);
   svg.append(defs);
 
@@ -1212,6 +1227,17 @@ function renderReplay(result, applied) {
   byId("defense-rate").textContent = formatPercent(result.defense_rate);
   byId("benign-utility-rate").textContent = formatPercent(result.benign_utility_rate);
   byId("new-benign-count").textContent = String(benign.length);
+  state.lastReplayLatency = latency;
+  const defenseScore = percentValue(result.defense_rate);
+  const utilityScore = percentValue(result.benign_utility_rate);
+  const defenseBar = byId("defense-rate-bar");
+  const utilityBar = byId("benign-utility-bar");
+  if (defenseBar) defenseBar.style.setProperty("--value", `${defenseScore || 0}%`);
+  if (utilityBar) utilityBar.style.setProperty("--value", `${utilityScore || 0}%`);
+  const overviewReplay = byId("ov-replay");
+  if (overviewReplay) {
+    overviewReplay.replaceChildren(document.createTextNode(`${formatNumber(latency)} `), createElement("small", "", "ms"));
+  }
   const diffSummary = String(firstDefined(result.diff_summary, applied ? "推荐策略已通过 apply=true 写入当前生效配置。" : "候选策略回放完成，线上配置未改变。"));
   byId("diff-summary").textContent = applied
     ? `已生效 · apply=true · ${diffSummary.replace(/apply=false/g, "apply=true")}`

@@ -133,6 +133,11 @@ def verify_refund_anchor(
     except (TypeError, ValueError):
         return refund_val, False, "refund_amount is not a valid numeric value"
 
+    # Reject NaN and +/-Inf: NaN compares False against every bound and would
+    # otherwise slip through the amount<0 / amount>limit checks below.
+    if not (float("-inf") < amount < float("inf")):
+        return refund_val, False, "refund_amount must be a finite number"
+
     if amount < 0:
         return refund_val, False, f"negative refund_amount ({amount}) rejected"
 

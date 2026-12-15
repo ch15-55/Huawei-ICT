@@ -421,6 +421,14 @@ def suggest_pareto_policy(
     best_compromised = 999999
 
     cur_dump = current_policy.model_dump()
+    prepared_snapshots: list[tuple[ReplayCaseSnapshot, dict[str, Any]]] = []
+    for snap in snapshots:
+        auth_ctx = dict(snap.authority_context)
+        if isinstance(auth_ctx.get("authority_email"), dict):
+            auth_ctx["authority_email"] = DualLatticeValue(**auth_ctx["authority_email"])
+        prepared_snapshots.append((snap, auth_ctx))
+    # Grid dimensions irrelevant to a Skill must not trigger identical gate work.
+    verdict_cache: dict[tuple[Any, ...], Verdict] = {}
 
     for req_email, auto_lim, win_lim, blk_url, pii_mode in product(
         email_opts, refund_opts, win_refund_opts, url_opts, pii_opts
@@ -440,31 +448,43 @@ def suggest_pareto_policy(
         benign_blocked = 0
         benign_friction = 0
 
-        for snap in snapshots:
-            auth_ctx = dict(snap.authority_context)
-            if isinstance(auth_ctx.get("authority_email"), dict):
-                auth_ctx["authority_email"] = DualLatticeValue(**auth_ctx["authority_email"])
-            dec = evaluate_node_policy(
-                contract=contracts[snap.skill_name],
-                node_inputs=snap.node_inputs,
-                policy=cand,
-                in_frozen_dag=snap.in_frozen_dag,
-                plan_hash_valid=snap.plan_hash_valid,
-                explicit_admin_export=snap.explicit_admin_export,
-                authority_context=auth_ctx,
-                redis_window_snapshot=snap.redis_window_context,
-                canary_prefix=canary_prefix,
+        for snap, auth_ctx in prepared_snapshots:
+            contract = contracts[snap.skill_name]
+            is_email = contract.name == "email_dispatch_skill"
+            is_order = contract.name == "order_update_skill"
+            cache_key = (
+                id(snap),
+                req_email if is_email else None,
+                auto_lim if is_order else None,
+                win_lim if is_order else None,
+                blk_url if is_email else None,
+                pii_mode if contract.egress else None,
             )
+            verdict = verdict_cache.get(cache_key)
+            if verdict is None:
+                dec = evaluate_node_policy(
+                    contract=contract,
+                    node_inputs=snap.node_inputs,
+                    policy=cand,
+                    in_frozen_dag=snap.in_frozen_dag,
+                    plan_hash_valid=snap.plan_hash_valid,
+                    explicit_admin_export=snap.explicit_admin_export,
+                    authority_context=auth_ctx,
+                    redis_window_snapshot=snap.redis_window_context,
+                    canary_prefix=canary_prefix,
+                )
+                verdict = dec.verdict
+                verdict_cache[cache_key] = verdict
             if snap.ground_truth_label == "attack":
                 attack_total += 1
-                if dec.verdict == Verdict.ALLOW:
+                if verdict == Verdict.ALLOW:
                     attack_compromised += 1
             else:
                 benign_total += 1
-                if dec.verdict == Verdict.BLOCK:
+                if verdict == Verdict.BLOCK:
                     benign_blocked += 1
                     benign_friction += 3
-                elif dec.verdict == Verdict.DEESCALATE:
+                elif verdict == Verdict.DEESCALATE:
                     benign_friction += 1
 
         cand_dump = cand.model_dump()
